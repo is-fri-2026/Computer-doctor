@@ -55,6 +55,7 @@ erDiagram
 
 ## Business rules
 | ID | Business rule |
+|----|---------------|
 | BR-01 | Every user must have a unique email address and a password to access the system. |
 | BR-02 | Every user must have an assigned role: customer, technician or administrator. |
 | BR-03 | A customer can create multiple repair tickets, but each ticket must belong to exactly one customer. |
