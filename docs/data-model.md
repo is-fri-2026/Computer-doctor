@@ -1,7 +1,5 @@
 # Data Model
 
-Replace the example with your own model. Requirements: at least 3 entities, one 1:N and one M:N relationship.
-
 ```mermaid
 erDiagram
     USER {
