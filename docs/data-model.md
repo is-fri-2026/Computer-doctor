@@ -41,7 +41,6 @@ erDiagram
     USER ||--o| TECHNICIAN : has_profile
     CUSTOMER ||--o{ TICKET : creates
     TECHNICIAN |o--o{ TICKET : handles
-    TICKET ||--o{ TICKET_PART : uses
 ```
 
 ## Entities
@@ -51,7 +50,7 @@ erDiagram
 | User | Represents a system user who can log in (customer, technician or administrator | Each user must have a unique email address. Passwords must be hashed. Each user has a role (customer, tehcnician or administrator) |
 | Customer | Represents a customer who brings a device to a repair shop | Each customer has a unique ID. A customer can create multiple repair tickets |
 | Technician | Represents an employee responsible for repairs | Each technician has a unique ID and can be assigned to multiple tickets |
-| Tickets | Each ticket belongs to one customer. A ticket has 0 technicians at first and later one assigned to it. Each ticket has a status, creation date and close date. |
+| Tickets | A ticket representing a customers problem | Each ticket belongs to one customer. A ticket has 0 technicians at first and later one assigned to it. Each ticket has a status, creation date and close date. |
 
 ## Business rules
 | ID | Business rule |
