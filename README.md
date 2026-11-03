@@ -1,13 +1,13 @@
-# Project name
+# Computer Doctor
 
-> One-sentence description of what your system does and for whom.
+A ticket based informatic system for computer related problems and repairs 
 
 ## Authors
 
 | Name | GitHub | Main responsibilities |
 |------|--------|-----------------------|
-| TODO-AUTHOR | @… | … |
-| TODO-AUTHOR | @… | … |
+| Kiril Stoilkov | KirilOMG1 | Front-end |
+| Boštjan Skubic | BigBosko | Back-end and middleware |
 
 <!-- Lab repository: one row. Project repository: both team members. -->
 
@@ -15,10 +15,10 @@
 
 | Part | URL |
 |------|-----|
-| Web app | … |
-| API (+ docs) | … |
-| Health check | … |
-| Mobile app | build instructions below / APK in Releases |
+| Web app | todo |
+| API (+ docs) | todo |
+| Health check | todo |
+| Mobile app | todo |
 
 ## Architecture
 
@@ -37,12 +37,12 @@ flowchart LR
 
 | Part | Technology |
 |------|------------|
-| Backend | … |
-| Web front end | … |
-| Database | … |
-| Mobile | … |
-| Cloud | … |
-| LLM provider | … |
+| Backend | Node.js + Express(TypeScript) |
+| Web front end | HTTP, CSS, TypeScript |
+| Database | MySQL |
+| Mobile | React native (TypeScritp) |
+| Cloud | Oracle Cloud |
+| LLM provider | Google Gemini API |
 
 Reasons: see [docs/decisions/](docs/decisions/).
 
@@ -52,7 +52,8 @@ Reasons: see [docs/decisions/](docs/decisions/).
 - …
 
 ### Configuration (secrets)
-Describe which environment variables / user secrets are needed and how to set them.
+Tokens - never hardcoded 
+Passwords - hashed
 **Never commit real secrets.**
 
 ### Start
