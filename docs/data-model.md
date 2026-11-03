@@ -14,7 +14,8 @@ erDiagram
     CUSTOMER {
         int customer_id PK
         int user_id FK
-        string name
+        string first_name
+        string last_name
         string phone
         string address
     }
@@ -22,8 +23,9 @@ erDiagram
     TECHNICIAN {
         int technician_id PK
         int user_id FK
-        string name
-        string specialization
+        string first_name
+        string last_name
+        string phone
     }
 
     TICKET {
