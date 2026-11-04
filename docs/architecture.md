@@ -5,27 +5,27 @@
 ```mermaid
 flowchart LR
     subgraph Clients
-        Web[Web app]
-        Mobile[Mobile app]
-        AgentUI[Agent chat / MCP client]
+        Web["Web App<br/>HTML / CSS / TypeScript"]
+        Mobile["Mobile App<br/>React Native / Expo"]
     end
-    subgraph Cloud
-        API[REST API]
-        Agent[Agent]
-        DB[(Managed database)]
+
+    subgraph Cloud["Cloud - to be decided"]
+        API["REST API<br/>Node.js / Express / TypeScript"]
+        Agent["AI Agent"]
+        DB[("MySQL Database")]
     end
-    LLM[LLM provider]
+
+    Gemini["Google Gemini API"]
 
     Web -->|HTTPS| API
-    Mobile -->|HTTPS + bearer token| API
-    AgentUI --> Agent
-    Agent -->|tools, user's token| API
-    Agent --> LLM
+    Mobile -->|HTTPS + Bearer Token| API
+    API --> Agent
+    Agent -->|LLM requests| Gemini
+    Agent -->|Data access| API
     API --> DB
-    API --> LLM
 ```
 
-Update this diagram as the system evolves.
+Diagram is being updated as the system evolves
 
 ## Layers (backend)
 <!-- Presentation → business logic → data access. Name the main projects/modules. -->
