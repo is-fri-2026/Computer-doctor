@@ -31,7 +31,38 @@ Diagram is being updated as the system evolves
 <!-- Presentation → business logic → data access. Name the main projects/modules. -->
 
 ## Authentication & authorization
-<!-- How users log in, which token/cookie, which roles, where checks happen. -->
+flowchart TD
+    User["User (Web / Mobile)"]
+    Login["Login Request<br/>Email + Password"]
+    API["Express API"]
+    Verify["Verify Credentials"]
+    DB[("MySQL Database")]
+    JWT["Generate JWT Access Token"]
+    Request["Send API Request<br/>Authorization: Bearer Token"]
+    Validate["Validate JWT Token"]
+    RBAC["Check User Role<br/>RBAC"]
+    Allow{"Authorized?"}
+    Resource["Requested Resource / Operation"]
+    Deny["403 Forbidden"]
+    Unauth["401 Unauthorized"]
+
+    User --> Login
+    Login --> API
+    API --> Verify
+    Verify --> DB
+    DB --> Verify
+    Verify -->|"Invalid credentials"| Unauth
+    Verify -->|"Valid credentials"| JWT
+    JWT -->|"Return token"| User
+
+    User --> Request
+    Request --> API
+    API --> Validate
+    Validate -->|"Invalid / expired token"| Unauth
+    Validate -->|"Valid token"| RBAC
+    RBAC --> Allow
+    Allow -->|"Yes"| Resource
+    Allow -->|"No"| Deny
 
 ## Deployment
 <!-- Cloud services used, how CI/CD deploys, where secrets live, where logs are. -->
