@@ -31,6 +31,8 @@ Diagram is being updated as the system evolves
 <!-- Presentation → business logic → data access. Name the main projects/modules. -->
 
 ## Authentication & authorization
+
+```mermaid
 flowchart TD
     User["User (Web / Mobile)"]
     Login["Login Request<br/>Email + Password"]
@@ -63,6 +65,7 @@ flowchart TD
     RBAC --> Allow
     Allow -->|"Yes"| Resource
     Allow -->|"No"| Deny
+```
 
 ## Deployment
 <!-- Cloud services used, how CI/CD deploys, where secrets live, where logs are. -->
