@@ -28,7 +28,31 @@ flowchart LR
 Diagram is being updated as the system evolves
 
 ## Layers (backend)
-<!-- Presentation → business logic → data access. Name the main projects/modules. -->
+```mermaid
+flowchart TD
+    Client["Web / Mobile Client"]
+
+    subgraph Backend["Node.js / Express Backend"]
+        Presentation["1. Presentation Layer<br/>Routes, Controllers, Middleware"]
+        Business["2. Business Logic Layer<br/>Services, Validation, AI Agent"]
+        Data["3. Data Access Layer<br/>Repositories, Database Queries"]
+    end
+
+    DB[("MySQL Database")]
+    Gemini["Google Gemini API"]
+
+    Client -->|"HTTP Request"| Presentation
+    Presentation --> Business
+    Business --> Data
+    Data --> DB
+
+    Business <-->|"LLM Requests / Responses"| Gemini
+
+    DB --> Data
+    Data --> Business
+    Business --> Presentation
+    Presentation -->|"HTTP Response"| Client
+```
 
 ## Authentication & authorization
 
