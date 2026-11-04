@@ -37,9 +37,21 @@ Diagram is being updated as the system evolves
 <!-- Cloud services used, how CI/CD deploys, where secrets live, where logs are. -->
 
 ```mermaid
-flowchart LR
-    Dev[Push to main] --> CI[GitHub Actions: build + test]
-    CI --> Reg[Container registry]
-    Reg --> Run[Cloud runtime]
-    Run --> DB[(Managed DB)]
+flowchart TD
+    Dev["Developer"] -->|"Push code"| GitHub["GitHub Repository"]
+    GitHub --> Actions["GitHub Actions<br/>Build and Test"]
+    Actions -->|"Successful build"| Railway["Railway Cloud"]
+
+    subgraph Railway["Cloud (specific provider to be decided)"]
+        Web["Web Frontend"]
+        API["Node.js / Express API"]
+        DB[("MySQL Database")]
+
+        Web -->|"HTTPS REST requests"| API
+        API --> DB
+    end
+
+    API -->|"LLM requests"| Gemini["Google Gemini API"]
+
+    Secrets["Environment Variables<br/>API Keys / Credentials"] -.-> API
 ```
