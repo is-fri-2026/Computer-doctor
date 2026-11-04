@@ -6,8 +6,8 @@
 
 | Name | GitHub | Main responsibilities |
 |------|--------|-----------------------|
-| TODO-AUTHOR | @… | … |
-| TODO-AUTHOR | @… | … |
+| Kiril Stoilkov| KirilOMG1 | Frontend |
+| Boštjan Skubic | BigBosko | Backend, Mobile app |
 
 <!-- Lab repository: one row. Project repository: both team members. -->
 
@@ -15,10 +15,10 @@
 
 | Part | URL |
 |------|-----|
-| Web app | … |
-| API (+ docs) | … |
-| Health check | … |
-| Mobile app | build instructions below / APK in Releases |
+| Web app | Not deployed |
+| API (+ docs) | Not deployed |
+| Health check | Not deployed |
+| Mobile app | Not deployed |
 
 ## Architecture
 
@@ -37,12 +37,12 @@ flowchart LR
 
 | Part | Technology |
 |------|------------|
-| Backend | … |
-| Web front end | … |
-| Database | … |
-| Mobile | … |
-| Cloud | … |
-| LLM provider | … |
+| Backend | React + Typescript |
+| Web front end | Node.js + Express + TypeScript |
+| Database | MySQL |
+| Mobile |  |
+| Cloud | Oracle cloud |
+| LLM provider | Gemini |
 
 Reasons: see [docs/decisions/](docs/decisions/).
 
@@ -52,7 +52,7 @@ Reasons: see [docs/decisions/](docs/decisions/).
 - …
 
 ### Configuration (secrets)
-Describe which environment variables / user secrets are needed and how to set them.
+
 **Never commit real secrets.**
 
 ### Start
@@ -66,7 +66,7 @@ Describe which environment variables / user secrets are needed and how to set th
 ```
 
 ### Mobile app
-How to build and run it, and how to point it to a local or production API.
+TODO: How to build and run it, and how to point it to a local or production API.
 
 ## Documentation
 
