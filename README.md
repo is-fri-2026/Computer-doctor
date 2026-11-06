@@ -41,7 +41,7 @@ flowchart LR
 | Web | Node.js + Express + TypeScript |
 | Database | MySQL |
 | Mobile | React Native |
-| Cloud | Oracle cloud |
+| Cloud | Railway |
 | LLM provider | Gemini |
 
 Reasons: see [docs/decisions/](docs/decisions/).
