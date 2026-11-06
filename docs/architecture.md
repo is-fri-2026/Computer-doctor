@@ -9,7 +9,7 @@ flowchart LR
         Mobile["Mobile App<br/>React Native / Expo"]
     end
 
-    subgraph Cloud["Cloud - to be decided"]
+    subgraph Cloud["Railway cloud"]
         API["REST API<br/>Node.js / Express / TypeScript"]
         Agent["AI Agent"]
         DB[("MySQL Database")]
