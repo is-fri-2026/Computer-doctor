@@ -17,7 +17,7 @@ Small PC repair shops usually track repairs on random pieces of paper, emails, o
 | 2 | As a Technician, I want to change the ticket status (e.g., "Waiting for parts" or "Done"), so both me and the customer know the status of the ticket | M | midterm | #2 |
 | 3 | As a Customer, I want to see a list of my active and old tickets, so I can check my repair history. | S | final | #3 |
 | 4 | As an Admin, I want to create and manage technician accounts, so technicians can access the system. | M | final | #4 |
-| 5 | As a technician, I want to view a list of assigned repair tickets, to see which repairs I am responsible for. | M |  | #5 |
+| 5 | As a technician, I want to view a list of assigned repair tickets, to see which repairs I am responsible for. | M | final | #5 |
 | 6 | As a customer I want to have access the system trough a mobile app | M | final | #6 |
 
 ### Acceptance criteria (Story 1 – Create a repair ticket)
