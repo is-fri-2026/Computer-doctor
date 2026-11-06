@@ -6,7 +6,7 @@
 
 | Name | GitHub | Main responsibilities |
 |------|--------|-----------------------|
-| Kiril Stoilkov| KirilOMG1 | Frontend |
+| Kiril Stoilkov | KirilOMG1 | Frontend, Middleware |
 | Boštjan Skubic | BigBosko | Backend, Mobile app |
 
 <!-- Lab repository: one row. Project repository: both team members. -->
@@ -38,9 +38,9 @@ flowchart LR
 | Part | Technology |
 |------|------------|
 | Backend | React + Typescript |
-| Web front end | Node.js + Express + TypeScript |
+| Web | Node.js + Express + TypeScript |
 | Database | MySQL |
-| Mobile |  |
+| Mobile | React Native |
 | Cloud | Oracle cloud |
 | LLM provider | Gemini |
 
@@ -66,7 +66,8 @@ Reasons: see [docs/decisions/](docs/decisions/).
 ```
 
 ### Mobile app
-TODO: How to build and run it, and how to point it to a local or production API.
+TODO
+<!-- How to build and run it, and how to point it to a local or production API. !-->
 
 ## Documentation
 
