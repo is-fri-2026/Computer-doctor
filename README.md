@@ -15,10 +15,10 @@ A ticket based informatic system for computer related problems and repairs
 
 | Part | URL |
 |------|-----|
-| Web app | todo |
-| API (+ docs) | todo |
-| Health check | todo |
-| Mobile app | todo |
+| Web app | Not deployed |
+| API (+ docs) | Not deployed |
+| Health check | Not deployed |
+| Mobile app | Not deployed |
 
 ## Architecture
 
@@ -67,7 +67,8 @@ Passwords - hashed
 ```
 
 ### Mobile app
-How to build and run it, and how to point it to a local or production API.
+TODO
+<!-- How to build and run it, and how to point it to a local or production API. !-->
 
 ## Documentation
 
