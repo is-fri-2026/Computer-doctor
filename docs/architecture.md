@@ -25,8 +25,6 @@ flowchart LR
     API --> DB
 ```
 
-Diagram is being updated as the system evolves
-
 ## Layers (backend)
 ```mermaid
 flowchart TD
@@ -100,7 +98,7 @@ flowchart TD
     GitHub --> Actions["GitHub Actions<br/>Build and Test"]
     Actions -->|"Successful build"| Railway["Railway Cloud"]
 
-    subgraph Railway["Cloud (specific provider to be decided)"]
+    subgraph Railway["Railway cloud"]
         Web["Web Frontend"]
         API["Node.js / Express API"]
         DB[("MySQL Database")]

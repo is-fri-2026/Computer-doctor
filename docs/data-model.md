@@ -47,7 +47,7 @@ erDiagram
 
 | Entity | Description | Important rules / constraints |
 |--------|-------------|-------------------------------|
-| User | Represents a system user who can log in (customer, technician or administrator | Each user must have a unique email address. Passwords must be hashed. Each user has a role (customer, tehcnician or administrator) |
+| User | Represents a system user who can log in (customer, technician or administrator) | Each user must have a unique email address. Passwords must be hashed. Each user has one role: customer, technician or admin. |
 | Customer | Represents a customer who brings a device to a repair shop | Each customer has a unique ID. A customer can create multiple repair tickets |
 | Technician | Represents an employee responsible for repairs | Each technician has a unique ID and can be assigned to multiple tickets |
 | Tickets | A ticket representing a customers problem | Each ticket belongs to one customer. A ticket has 0 technicians at first and later one assigned to it. Each ticket has a status, creation date and close date. |
@@ -56,7 +56,7 @@ erDiagram
 | ID | Business rule |
 |----|---------------|
 | BR-01 | Every user must have a unique email address and a password to access the system. |
-| BR-02 | Every user must have an assigned role: customer, technician or administrator. |
+| BR-02 | Every user must have an assigned role: customer, technician or admin. |
 | BR-03 | A customer can create multiple repair tickets, but each ticket must belong to exactly one customer. |
 | BR-04 | A repair ticket can be assigned to zero or one technician. A technician can handle multiple tickets. |
 | BR-05 | Every repair ticket must have a description of the reported problem and a creation date. |
