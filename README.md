@@ -1,13 +1,13 @@
-# Project name
+# Computer Doctor
 
-> One-sentence description of what your system does and for whom.
+A ticket based informatic system for computer related problems and repairs 
 
 ## Authors
 
 | Name | GitHub | Main responsibilities |
 |------|--------|-----------------------|
-| Kiril Stoilkov | KirilOMG1 | Frontend, Middleware |
-| Boštjan Skubic | BigBosko | Backend, Mobile app |
+| Kiril Stoilkov | KirilOMG1 | Front-end |
+| Boštjan Skubic | BigBosko | Back-end and middleware |
 
 <!-- Lab repository: one row. Project repository: both team members. -->
 
@@ -37,12 +37,12 @@ flowchart LR
 
 | Part | Technology |
 |------|------------|
-| Backend | React + Typescript |
-| Web | Node.js + Express + TypeScript |
+| Backend | Node.js + Express(TypeScript) |
+| Web front end | HTTP, CSS, TypeScript |
 | Database | MySQL |
-| Mobile | React Native |
-| Cloud | Railway |
-| LLM provider | Gemini |
+| Mobile | React native (TypeScritp) |
+| Cloud | Oracle Cloud |
+| LLM provider | Google Gemini API |
 
 Reasons: see [docs/decisions/](docs/decisions/).
 
@@ -52,7 +52,8 @@ Reasons: see [docs/decisions/](docs/decisions/).
 - …
 
 ### Configuration (secrets)
-
+Tokens - never hardcoded 
+Passwords - hashed
 **Never commit real secrets.**
 
 ### Start
