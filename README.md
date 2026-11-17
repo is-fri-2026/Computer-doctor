@@ -41,7 +41,7 @@ flowchart LR
 | Web front end | HTTP, CSS, TypeScript |
 | Database | MySQL |
 | Mobile | React native (TypeScritp) |
-| Cloud | Oracle Cloud |
+| Cloud | Railway |
 | LLM provider | Google Gemini API |
 
 Reasons: see [docs/decisions/](docs/decisions/).
