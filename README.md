@@ -58,8 +58,11 @@ Passwords - hashed
 
 ### Start
 ```bash
-# e.g. docker compose up
+npm install
+npm run dev
 ```
+
+Open the Vite URL shown in the terminal. Use the role switch on the login screen to preview the customer or technician interface.
 
 ### Tests
 ```bash

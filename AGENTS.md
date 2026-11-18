@@ -11,7 +11,7 @@ Many AI coding tools read this file automatically (some use CLAUDE.md or
 ## Stack and versions
 <!-- Exact versions matter: assistants often mix APIs from different versions. -->
 - Backend:
-- Web:
+- Web: React 19, Vite 6, TypeScript
 - Database / ORM:
 - Mobile:
 - Test framework:
