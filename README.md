@@ -58,8 +58,14 @@ Passwords - hashed
 
 ### Start
 ```bash
-# e.g. docker compose up
+npm install
+npm run dev
 ```
+
+Open the Vite URL shown in the terminal. Use the role switch on the login screen to preview the customer or technician interface.
+
+The current frontend uses local mock ticket data. Customer and technician actions are
+interactive in the browser, but do not yet call the backend API.
 
 ### Tests
 ```bash
