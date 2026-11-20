@@ -32,6 +32,11 @@ type RepairTicket = {
   technician?: string;
 };
 
+type ToastMessage = {
+  id: number;
+  text: string;
+};
+
 const initialTickets: RepairTicket[] = [
   { id: "CD-1048", device: "MacBook Pro 14\"", problem: "Battery drains quickly and the fan runs constantly.", status: "In progress", date: "18 Nov", customer: "Mia Carter", technician: "Noah" },
   { id: "CD-1042", device: "Dell Inspiron", problem: "No display when powered on.", status: "Waiting for parts", date: "16 Nov", customer: "Jon Bell", technician: "Eli" },
@@ -60,6 +65,7 @@ function Login({ onLogin }: { onLogin: (role: Role) => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [resetMessage, setResetMessage] = useState("");
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -110,7 +116,8 @@ function Login({ onLogin }: { onLogin: (role: Role) => void }) {
           {error && <p className="form-error">{error}</p>}
 
           <button className="primary-button login-button" type="submit">Sign in</button>
-          <button className="text-button" type="button">Forgot password?</button>
+          {resetMessage && <p className="reset-message">{resetMessage}</p>}
+          <button className="text-button" type="button" onClick={() => setResetMessage("Password reset instructions would be sent to the entered email.")}>Forgot password?</button>
         </form>
       </section>
     </main>
@@ -158,12 +165,31 @@ function Sidebar({ role, active, onNavigate, onLogout }: {
 }
 
 function Header({ title, onMenu, role }: { title: string; onMenu: () => void; role: Role }) {
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+
   return (
     <header className="topbar">
       <button className="icon-button menu-button" onClick={onMenu} aria-label="Open menu"><Menu size={21} /></button>
       <h2>{title}</h2>
       <div className="topbar-actions">
-        <button className="icon-button notification-button" aria-label="Notifications"><Bell size={19} /><span /></button>
+        <div className="notification-wrap">
+          <button className="icon-button notification-button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen((open) => !open)}>
+            <Bell size={19} /><span />
+          </button>
+          {notificationsOpen && (
+            <div className="notification-popover">
+              <div className="notification-heading"><strong>Notifications</strong><button type="button" onClick={() => setNotificationsOpen(false)} aria-label="Close notifications"><X size={15} /></button></div>
+              <button type="button" className="notification-item">
+                <span className="notification-dot" />
+                <span><strong>CD-1048 moved to in progress</strong><small>18 Nov, 11:20</small></span>
+              </button>
+              <button type="button" className="notification-item">
+                <span className="notification-dot muted" />
+                <span><strong>Repair ticket submitted</strong><small>12 Nov, 14:08</small></span>
+              </button>
+            </div>
+          )}
+        </div>
         <div className="topbar-role">{role === "customer" ? "Customer" : "Technician"}</div>
       </div>
     </header>
@@ -174,7 +200,7 @@ function StatusPill({ status }: { status: Status }) {
   return <span className={`status-pill ${statusClass[status]}`}><span />{status}</span>;
 }
 
-function CustomerDashboard({ tickets, onCreate }: { tickets: RepairTicket[]; onCreate: () => void }) {
+function CustomerDashboard({ tickets, onCreate, onSelect }: { tickets: RepairTicket[]; onCreate: () => void; onSelect: (ticket: RepairTicket) => void }) {
   const [filter, setFilter] = useState("All tickets");
   const visible = filter === "All tickets" ? tickets : tickets.filter((ticket) => ticket.status === filter);
   const active = tickets.filter((ticket) => ticket.status !== "Completed").length;
@@ -233,7 +259,7 @@ function CustomerDashboard({ tickets, onCreate }: { tickets: RepairTicket[]; onC
               </div>
               <StatusPill status={ticket.status} />
               <time>{ticket.date}</time>
-              <button className="icon-button" aria-label={`Open ${ticket.id}`}><ArrowLeft className="arrow-forward" size={18} /></button>
+              <button className="icon-button" aria-label={`Open ${ticket.id}`} onClick={() => onSelect(ticket)}><ArrowLeft className="arrow-forward" size={18} /></button>
             </article>
           ))}
         </div>
@@ -369,11 +395,51 @@ function NewTicketModal({ onClose, onCreate }: { onClose: () => void; onCreate: 
   );
 }
 
+function TicketDetailModal({ ticket, onClose }: { ticket: RepairTicket; onClose: () => void }) {
+  const stages: Status[] = ["Submitted", "In progress", "Waiting for parts", "Completed"];
+  const currentIndex = ticket.status === "Waiting for parts" ? 2 : stages.indexOf(ticket.status);
+
+  return (
+    <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
+      <div className="modal ticket-detail-modal" role="dialog" aria-modal="true" aria-labelledby="ticket-detail-title" onMouseDown={(event) => event.stopPropagation()}>
+        <div className="modal-header">
+          <div>
+            <p className="eyebrow">Repair ticket</p>
+            <h3 id="ticket-detail-title">{ticket.id}</h3>
+          </div>
+          <button className="icon-button" onClick={onClose} aria-label="Close"><X size={19} /></button>
+        </div>
+
+        <div className="detail-summary">
+          <div className="device-icon large"><Laptop size={25} /></div>
+          <div><span>Device</span><strong>{ticket.device}</strong></div>
+          <StatusPill status={ticket.status} />
+        </div>
+
+        <div className="detail-copy">
+          <span>Reported problem</span>
+          <p>{ticket.problem}</p>
+        </div>
+
+        <div className="progress-list" aria-label="Repair progress">
+          {stages.map((stage, index) => (
+            <div className={index <= currentIndex ? "progress-step done" : "progress-step"} key={stage}>
+              <span>{index < currentIndex ? "✓" : index + 1}</span>
+              <div><strong>{stage}</strong>{index === currentIndex && <small>Current status</small>}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function App() {
   const [role, setRole] = useState<Role | null>(null);
   const [active, setActive] = useState(role === "customer" ? "Overview" : "Overview");
   const [tickets, setTickets] = useState(initialTickets);
   const [modalOpen, setModalOpen] = useState(false);
+  const [selectedCustomerTicket, setSelectedCustomerTicket] = useState<RepairTicket | null>(null);
   const [mobileNav, setMobileNav] = useState(false);
 
   if (!role) return <Login onLogin={(nextRole) => { setRole(nextRole); setActive("Overview"); }} />;
@@ -388,10 +454,11 @@ function App() {
       <main className="main-area">
         <Header title={active} role={role} onMenu={() => setMobileNav(true)} />
         {role === "customer"
-          ? <CustomerDashboard tickets={tickets.filter((ticket) => ticket.customer === "Mia Carter")} onCreate={() => setModalOpen(true)} />
+          ? <CustomerDashboard tickets={tickets.filter((ticket) => ticket.customer === "Mia Carter")} onCreate={() => setModalOpen(true)} onSelect={setSelectedCustomerTicket} />
           : <TechnicianDashboard tickets={tickets} setTickets={setTickets} />}
       </main>
       {modalOpen && <NewTicketModal onClose={() => setModalOpen(false)} onCreate={(ticket) => { setTickets((current) => [ticket, ...current]); setModalOpen(false); }} />}
+      {selectedCustomerTicket && <TicketDetailModal ticket={selectedCustomerTicket} onClose={() => setSelectedCustomerTicket(null)} />}
     </div>
   );
 }
