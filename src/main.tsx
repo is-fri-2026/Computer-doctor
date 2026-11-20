@@ -118,6 +118,7 @@ function Login({ onLogin }: { onLogin: (role: Role) => void }) {
           <button className="primary-button login-button" type="submit">Sign in</button>
           {resetMessage && <p className="reset-message">{resetMessage}</p>}
           <button className="text-button" type="button" onClick={() => setResetMessage("Password reset instructions would be sent to the entered email.")}>Forgot password?</button>
+          <p className="demo-hint">Demo: use any email and password, then choose a role.</p>
         </form>
       </section>
     </main>
