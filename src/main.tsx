@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowLeft,
@@ -274,14 +274,36 @@ function TechnicianDashboard({ tickets, setTickets }: {
 }) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<RepairTicket | null>(tickets[0]);
+  const [draftStatus, setDraftStatus] = useState<Status>(tickets[0]?.status ?? "Submitted");
+  const [note, setNote] = useState("");
+  const [savedNotes, setSavedNotes] = useState<Record<string, string>>({});
+  const [message, setMessage] = useState("");
   const filtered = useMemo(() => tickets.filter((ticket) =>
     `${ticket.id} ${ticket.device} ${ticket.customer} ${ticket.problem}`.toLowerCase().includes(query.toLowerCase())
   ), [tickets, query]);
 
-  function updateStatus(status: Status) {
+  useEffect(() => {
+    if (selected) setNote(savedNotes[selected.id] ?? "");
+  }, [selected, savedNotes]);
+
+  function selectTicket(ticket: RepairTicket) {
+    setSelected(ticket);
+    setDraftStatus(ticket.status);
+  }
+
+  function saveStatus() {
     if (!selected) return;
-    setTickets((current) => current.map((ticket) => ticket.id === selected.id ? { ...ticket, status } : ticket));
-    setSelected({ ...selected, status });
+    setTickets((current) => current.map((ticket) => ticket.id === selected.id ? { ...ticket, status: draftStatus } : ticket));
+    setSelected({ ...selected, status: draftStatus });
+    setMessage(`Status saved as ${draftStatus}`);
+    window.setTimeout(() => setMessage(""), 2400);
+  }
+
+  function saveNote() {
+    if (!selected) return;
+    setSavedNotes((current) => ({ ...current, [selected.id]: note.trim() }));
+    setMessage(note.trim() ? "Note saved" : "Note cleared");
+    window.setTimeout(() => setMessage(""), 2400);
   }
 
   return (
@@ -294,6 +316,7 @@ function TechnicianDashboard({ tickets, setTickets }: {
         <label className="search-box">
           <Search size={17} />
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search tickets" />
+          {query && <button type="button" className="search-clear" onClick={() => setQuery("")} aria-label="Clear search"><X size={14} /></button>}
         </label>
       </section>
 
@@ -307,12 +330,13 @@ function TechnicianDashboard({ tickets, setTickets }: {
         <div className="ticket-worklist">
           <div className="worklist-header"><strong>Tickets</strong><span>{filtered.length}</span></div>
           {filtered.map((ticket) => (
-            <button key={ticket.id} className={selected?.id === ticket.id ? "worklist-item active" : "worklist-item"} onClick={() => setSelected(ticket)}>
+            <button key={ticket.id} className={selected?.id === ticket.id ? "worklist-item active" : "worklist-item"} onClick={() => selectTicket(ticket)}>
               <div className="worklist-meta"><strong>{ticket.id}</strong><time>{ticket.date}</time></div>
               <span>{ticket.device}</span>
               <p>{ticket.customer}</p>
             </button>
           ))}
+          {filtered.length === 0 && <div className="no-tickets"><Search size={18} /><span>No matching tickets</span></div>}
         </div>
 
         {selected ? (
@@ -336,20 +360,26 @@ function TechnicianDashboard({ tickets, setTickets }: {
             <div className="status-control">
               <label htmlFor="status">Update status</label>
               <div className="status-actions">
-                <select id="status" value={selected.status} onChange={(event) => updateStatus(event.target.value as Status)}>
+                <select id="status" value={draftStatus} onChange={(event) => setDraftStatus(event.target.value as Status)}>
                   <option>Submitted</option>
                   <option>In progress</option>
                   <option>Waiting for parts</option>
                   <option>Completed</option>
                 </select>
-                <button className="secondary-button" onClick={() => updateStatus(selected.status)}>Save</button>
+                <button className="secondary-button" onClick={saveStatus}>Save</button>
               </div>
+            </div>
+            <div className="technician-note">
+              <label htmlFor="technician-note">Technician note</label>
+              <textarea id="technician-note" value={note} onChange={(event) => setNote(event.target.value)} placeholder="Add a short update for the repair record" rows={3} />
+              <button type="button" className="secondary-button note-button" onClick={saveNote}>Save note</button>
             </div>
           </article>
         ) : (
           <article className="ticket-detail empty-detail">Select a ticket to view details</article>
         )}
       </section>
+      {message && <div className="toast" role="status"><span>✓</span>{message}</div>}
     </div>
   );
 }

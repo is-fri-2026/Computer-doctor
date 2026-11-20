@@ -129,12 +129,14 @@ button { color: inherit; }
 
 .search-box { width: 220px; height: 40px; display: flex; align-items: center; gap: 8px; border: 1px solid #dedbd3; border-radius: 7px; padding: 0 11px; background: #fffdf8; color: #8b9195; }
 .search-box input { width: 100%; border: 0; outline: 0; background: transparent; font-size: 12px; }
+.search-clear { width: 24px; height: 24px; flex: 0 0 24px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #eceae4; color: #747b82; }
+.no-tickets { height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #92979b; font-size: 11px; }
 .tech-overview { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
 .metric-card { height: 78px; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; align-items: end; border: 1px solid #dfddd6; border-radius: 9px; padding: 13px 16px; background: #fffdf8; }
 .metric-card span { align-self: start; color: #747b82; font-size: 11px; }
 .metric-card strong { grid-row: 1 / 3; grid-column: 2; font-family: "Manrope", sans-serif; font-size: 28px; }
 .metric-card small { color: #9b9e9f; font-size: 10px; }
-.workbench { height: 520px; display: grid; grid-template-columns: 270px minmax(0, 1fr); border: 1px solid #dfddd6; border-radius: 10px; background: #fffdf8; overflow: hidden; }
+.workbench { height: 580px; display: grid; grid-template-columns: 270px minmax(0, 1fr); border: 1px solid #dfddd6; border-radius: 10px; background: #fffdf8; overflow: hidden; }
 .ticket-worklist { border-right: 1px solid #e5e2da; overflow-y: auto; }
 .worklist-header { height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; border-bottom: 1px solid #e8e5de; font-size: 12px; }
 .worklist-header span { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: #eceae4; color: #777d82; font-size: 10px; }
@@ -163,6 +165,13 @@ button { color: inherit; }
 .status-actions { display: flex; gap: 8px; }
 .status-actions select { height: 40px; flex: 1; border: 1px solid #dedbd3; border-radius: 7px; padding: 0 10px; background: white; font-size: 12px; }
 .empty-detail { display: grid; place-items: center; color: #92979b; }
+.technician-note { display: grid; grid-template-columns: 1fr auto; gap: 7px 8px; margin-top: 12px; }
+.technician-note label { grid-column: 1 / -1; color: #92979b; font-size: 9px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+.technician-note textarea { grid-column: 1; min-height: 58px; resize: vertical; border: 1px solid #dedbd3; border-radius: 7px; padding: 8px 10px; background: white; color: var(--ink); font-size: 11px; outline: none; }
+.technician-note textarea:focus { border-color: var(--blue); }
+.note-button { grid-column: 2; align-self: end; height: 58px; }
+.toast { position: fixed; z-index: 120; right: 28px; bottom: 28px; display: flex; align-items: center; gap: 8px; border: 1px solid #ccd9d1; border-radius: 8px; padding: 11px 14px; background: #f7faf8; color: #4d695a; box-shadow: 0 12px 30px rgba(48,54,58,.12); font-size: 12px; font-weight: 700; }
+.toast span { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: #557560; color: white; font-size: 10px; }
 
 .modal-backdrop { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(30,38,44,.36); backdrop-filter: blur(3px); }
 .modal { width: min(480px, 100%); border: 1px solid #d6d3ca; border-radius: 12px; padding: 22px; background: #fffdf8; box-shadow: 0 24px 70px rgba(30,38,44,.18); }
