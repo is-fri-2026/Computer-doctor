@@ -78,6 +78,8 @@ erDiagram
 | Customer | Represents a customer who brings a device to a repair shop | Each customer has a unique ID. A customer can create multiple repair tickets |
 | Technician | Represents an employee responsible for repairs | Each technician has a unique ID and can be assigned to multiple tickets |
 | Tickets | A ticket representing a customers problem | Each ticket belongs to one customer. A ticket has 0 technicians at first and later one assigned to it. Each ticket has a status, creation date and close date. |
+Ticket Photos | Represents photos uploaded by customers to provide visual information about a device problem | Each photo belongs to exactly one ticket. A ticket can have multiple photos. The database stores the file path rather than the actual image. |
+Ticket Status History | Records the history of status changes for a repair ticket | Each history record belongs to one ticket. It stores the old status, new status, date and time of the change, and the user who made the change. |
 
 ## Business rules
 | ID | Business rule |
