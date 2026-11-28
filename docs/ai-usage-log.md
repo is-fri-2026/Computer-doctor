@@ -6,6 +6,7 @@ The rules are in `AI-POLICY.md` in the course materials repository.
 | Date | Who | Tool | What we asked / delegated | Result: kept / changed / rejected, and why |
 |------|-----|------|---------------------------|--------------------------------------------|
 | 2026-11-28 | @BigBosko | GPT-6 | Help design and implement the backend structure using Node.js, Express, TypeScript and MariaDB. | Kept, used a modular structure separating routes, controllers, services, middleware and database configuration. |
+| 2026-11-28 | @KirilOMG1 | GitHub Copilot | Connect the React registration, login and customer ticket screens to the existing API. | Kept after checking payloads and responses against the backend controllers; verified the browser flow against a local API stub. |
 2026-11-28 | @BigBosko | GPT-6 | Generate customer registration and login functionality using Argon2id password hashing and token (JWT) authentication. | Kept |
 2026-11-28 | @BigBosko | GPT-6 | Generate JWT authentication middleware and role-based authorization middleware. | Kept |
 2026-11-28 | @BigBosko | GPT-6 |Generate ticket creation, customer ticket listing and individual ticket retrieval endpoints. |  Kept |
