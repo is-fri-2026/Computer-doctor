@@ -9,6 +9,7 @@ The rules are in `AI-POLICY.md` in the course materials repository.
 2026-11-28 | @BigBosko | GPT-6 | Generate customer registration and login functionality using Argon2id password hashing and token (JWT) authentication. | Kept |
 2026-11-28 | @BigBosko | GPT-6 | Generate JWT authentication middleware and role-based authorization middleware. | Kept |
 2026-11-28 | @BigBosko | GPT-6 |Generate ticket creation, customer ticket listing and individual ticket retrieval endpoints. |  Kept |
+| 2026-11-28 | @KirilOMG1 | GitHub Copilot | Add local database setup matching the existing registration and ticket SQL queries. | Kept after checking table and column names against the backend services. |
 
 
 ## Lessons learned

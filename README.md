@@ -58,11 +58,13 @@ Passwords - hashed
 
 ### Start
 ```bash
+# Frontend (from the repository root)
 npm install
 npm run dev
 ```
 
-Open the Vite URL shown in the terminal. Use the role switch on the login screen to preview the customer or technician interface.
+Open the Vite URL shown in the terminal. To run the API and prepare its local MariaDB
+database, follow [src/backend/README.md](src/backend/README.md).
 
 The current frontend uses local mock ticket data. Customer and technician actions are
 interactive in the browser, but do not yet call the backend API.
