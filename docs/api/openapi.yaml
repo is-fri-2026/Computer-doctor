@@ -19,6 +19,8 @@ tags:
 paths:
   /api/auth/register:
     post:
+      operationId: registerCustomer
+      security: [] 
       tags:
         - Authentication
       summary: Register a new customer
@@ -58,6 +60,8 @@ paths:
 
   /api/auth/login:
     post:
+      operationId: loginUser
+      security: []
       tags:
         - Authentication
       summary: Log in
@@ -91,6 +95,7 @@ paths:
 
   /api/tickets:
     post:
+      operationId: getCustomerTickets
       tags:
         - Tickets
       summary: Create a repair ticket
@@ -158,6 +163,7 @@ paths:
 
   /api/tickets/{id}:
     get:
+      operationId: getTicketById
       tags:
         - Tickets
       summary: Get a specific ticket
