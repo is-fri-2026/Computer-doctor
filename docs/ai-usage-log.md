@@ -5,7 +5,13 @@ The rules are in `AI-POLICY.md` in the course materials repository.
 
 | Date | Who | Tool | What we asked / delegated | Result: kept / changed / rejected, and why |
 |------|-----|------|---------------------------|--------------------------------------------|
-| 2026-10-14 | @example | Claude Code | Generate .gitignore for ASP.NET Core | Kept, removed Rider/VS Code entries we don't use |
+| 2026-11-28 | @BigBosko | GPT-6 | Help design and implement the backend structure using Node.js, Express, TypeScript and MariaDB. | Kept, used a modular structure separating routes, controllers, services, middleware and database configuration. |
+2026-11-28 | @BigBosko | GPT-6 | Generate customer registration and login functionality using Argon2id password hashing and token (JWT) authentication. | Kept |
+2026-11-28 | @BigBosko | GPT-6 | Generate JWT authentication middleware and role-based authorization middleware. | Kept |
+2026-11-28 | @BigBosko | GPT-6 |Generate ticket creation, customer ticket listing and individual ticket retrieval endpoints. |  Kept |
+
 
 ## Lessons learned
-<!-- Where did AI help most? Where did it mislead you? Fill in before each milestone. -->
+Logically seperating router, controllers, services and middleware makes the backend easier to maintain
+JWT authentication allows the backend user to identify without login sessions
+
