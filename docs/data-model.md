@@ -1,46 +1,62 @@
 # Data Model
 
 ```mermaid
+
 erDiagram
     USER {
         int user_id PK
-        string email
+        string email UK
         string password_hash
-        string role
+        enum role
+        timestamp created_at
+        timestamp updated_at
     }
 
     CUSTOMER {
         int customer_id PK
-        int user_id FK
+        int user_id FK, UK
         string first_name
         string last_name
         string phone
-        string address
+        string street
+        string house_number
+        string postal_code
+        string city
     }
 
     TECHNICIAN {
         int technician_id PK
-        int user_id FK
+        int user_id FK, UK
         string first_name
         string last_name
         string phone
+        date hire_date
+        boolean is_active
     }
 
     TICKET {
         int ticket_id PK
         int customer_id FK
         int technician_id FK
-        string description
-        string status
-        date date_created
-        date date_completed
+        text description
+        enum status
+        timestamp date_created
+        timestamp date_completed
     }
 
+    TICKET_PHOTOS {
+        int photo_id PK
+        int ticket_id FK
+        string file_path
+        timestamp uploaded_at
+    }
 
     USER ||--o| CUSTOMER : has_profile
     USER ||--o| TECHNICIAN : has_profile
     CUSTOMER ||--o{ TICKET : creates
     TECHNICIAN |o--o{ TICKET : handles
+    TICKET ||--o{ TICKET_PHOTOS : contains
+
 ```
 
 ## Entities
