@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowLeft,
@@ -11,12 +11,12 @@ import {
   Menu,
   Monitor,
   Plus,
-  Search,
   Settings,
   Ticket,
   Wrench,
   X,
 } from "lucide-react";
+import { apiRequest, type ApiTicket, type ApiUser, type LoginResponse } from "./api";
 import "./styles.css";
 
 type Role = "customer" | "technician";
@@ -32,17 +32,50 @@ type RepairTicket = {
   technician?: string;
 };
 
-type ToastMessage = {
-  id: number;
-  text: string;
+type AuthSession = {
+  user: ApiUser;
+  token: string;
+  role: Role;
 };
 
-const initialTickets: RepairTicket[] = [
-  { id: "CD-1048", device: "MacBook Pro 14\"", problem: "Battery drains quickly and the fan runs constantly.", status: "In progress", date: "18 Nov", customer: "Mia Carter", technician: "Noah" },
-  { id: "CD-1042", device: "Dell Inspiron", problem: "No display when powered on.", status: "Waiting for parts", date: "16 Nov", customer: "Jon Bell", technician: "Eli" },
-  { id: "CD-1039", device: "Custom desktop", problem: "Computer restarts during large games.", status: "Submitted", date: "15 Nov", customer: "Sofia Kim", technician: "Noah" },
-  { id: "CD-1028", device: "Lenovo ThinkPad", problem: "Keyboard keys 5, 6 and 7 stopped responding.", status: "Completed", date: "12 Nov", customer: "Mia Carter", technician: "Eli" },
-];
+function getDisplayName(email: string): string {
+  const name = email.split("@")[0]?.replace(/[._-]+/g, " ").trim();
+  return name ? name.replace(/\b\w/g, (letter) => letter.toUpperCase()) : "there";
+}
+
+function mapStatus(status: string): Status {
+  const normalized = status.trim().toLowerCase().replace(/[_-]+/g, " ");
+  if (normalized === "pending" || normalized === "submitted") return "Submitted";
+  if (normalized === "in progress") return "In progress";
+  if (normalized === "waiting for parts") return "Waiting for parts";
+  if (normalized === "completed" || normalized === "done") return "Completed";
+  throw new Error(`The API returned an unsupported ticket status: ${status}`);
+}
+
+function mapTicket(ticket: ApiTicket | null | undefined, customer: string): RepairTicket {
+  if (
+    !ticket ||
+    !Number.isInteger(ticket.ticket_id) ||
+    typeof ticket.description !== "string" ||
+    typeof ticket.status !== "string"
+  ) {
+    throw new Error("The API returned a ticket in an unexpected format.");
+  }
+
+  const parsedDescription = /^Device: (.+)\r?\nProblem: ([\s\S]*)$/.exec(ticket.description);
+  const date = ticket.date_created ? new Date(ticket.date_created) : null;
+
+  return {
+    id: `CD-${ticket.ticket_id}`,
+    device: parsedDescription?.[1] ?? "Computer",
+    problem: parsedDescription?.[2] ?? ticket.description,
+    status: mapStatus(ticket.status),
+    date: date && !Number.isNaN(date.getTime())
+      ? date.toLocaleDateString(undefined, { day: "numeric", month: "short" })
+      : "Date unavailable",
+    customer,
+  };
+}
 
 const statusClass: Record<Status, string> = {
   Submitted: "status-blue",
@@ -60,20 +93,48 @@ function Brand() {
   );
 }
 
-function Login({ onLogin }: { onLogin: (role: Role) => void }) {
+function Login({
+  onLogin,
+  onRegister,
+}: {
+  onLogin: (email: string, password: string, expectedRole: Role) => Promise<void>;
+  onRegister: (details: { email: string; password: string; first_name: string; last_name: string }) => Promise<void>;
+}) {
   const [role, setRole] = useState<Role>("customer");
+  const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [error, setError] = useState("");
-  const [resetMessage, setResetMessage] = useState("");
+  const [notice, setNotice] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function submit(event: React.FormEvent) {
+  async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!email.trim() || !password.trim()) {
-      setError("Enter both an email address and password.");
-      return;
+    setError("");
+    setNotice("");
+    setIsSubmitting(true);
+
+    try {
+      if (mode === "register") {
+        await onRegister({
+          email: email.trim(),
+          password,
+          first_name: firstName.trim(),
+          last_name: lastName.trim(),
+        });
+        setMode("login");
+        setPassword("");
+        setNotice("Account created. Sign in with your new email and password.");
+      } else {
+        await onLogin(email.trim(), password, role);
+      }
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : "Something went wrong. Please try again.");
+    } finally {
+      setIsSubmitting(false);
     }
-    onLogin(role);
   }
 
   return (
@@ -96,37 +157,63 @@ function Login({ onLogin }: { onLogin: (role: Role) => void }) {
       <section className="login-form-panel">
         <form className="login-card" onSubmit={submit}>
           <div className="login-heading">
-            <p className="eyebrow">Welcome back</p>
-            <h2>Sign in</h2>
+            <p className="eyebrow">{mode === "login" ? "Welcome back" : "Join the repair desk"}</p>
+            <h2>{mode === "login" ? "Sign in" : "Create account"}</h2>
           </div>
 
-          <div className="role-switch" aria-label="Choose account type">
-            <button type="button" className={role === "customer" ? "active" : ""} onClick={() => setRole("customer")}>Customer</button>
-            <button type="button" className={role === "technician" ? "active" : ""} onClick={() => setRole("technician")}>Technician</button>
-          </div>
+          {mode === "login" ? (
+            <div className="role-switch" aria-label="Choose account type">
+              <button type="button" className={role === "customer" ? "active" : ""} onClick={() => setRole("customer")}>Customer</button>
+              <button type="button" className={role === "technician" ? "active" : ""} onClick={() => setRole("technician")}>Technician</button>
+            </div>
+          ) : (
+            <p className="register-note">Customer accounts are created here. Technician accounts are set up by the shop.</p>
+          )}
+
+          {mode === "register" && (
+            <div className="name-fields">
+              <label>
+                First name
+                <input required autoComplete="given-name" value={firstName} onChange={(event) => setFirstName(event.target.value)} />
+              </label>
+              <label>
+                Last name
+                <input required autoComplete="family-name" value={lastName} onChange={(event) => setLastName(event.target.value)} />
+              </label>
+            </div>
+          )}
 
           <label>
             Email address
-            <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@example.com" />
+            <input type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@example.com" />
           </label>
           <label>
             Password
-            <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" />
+            <input type="password" required minLength={mode === "register" ? 8 : undefined} autoComplete={mode === "register" ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={mode === "register" ? "At least 8 characters" : "Enter your password"} />
           </label>
           {error && <p className="form-error">{error}</p>}
+          {notice && <p className="reset-message" role="status">{notice}</p>}
 
-          <button className="primary-button login-button" type="submit">Sign in</button>
-          {resetMessage && <p className="reset-message">{resetMessage}</p>}
-          <button className="text-button" type="button" onClick={() => setResetMessage("Password reset instructions would be sent to the entered email.")}>Forgot password?</button>
-          <p className="demo-hint">Demo: use any email and password, then choose a role.</p>
+          <button className="primary-button login-button" type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Please wait..." : mode === "login" ? "Sign in" : "Create account"}
+          </button>
+          {mode === "login" && <button className="text-button" type="button" onClick={() => setNotice("Password reset is not available yet. Contact the shop if you need help signing in.")}>Forgot password?</button>}
+          <p className="auth-switch">
+            {mode === "login" ? "New here?" : "Already have an account?"}{" "}
+            <button type="button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); setNotice(""); }}>
+              {mode === "login" ? "Create an account" : "Sign in"}
+            </button>
+          </p>
+          <p className="demo-hint">Sign-in details are checked by the repair shop API.</p>
         </form>
       </section>
     </main>
   );
 }
 
-function Sidebar({ role, active, onNavigate, onLogout }: {
+function Sidebar({ role, name, active, onNavigate, onLogout }: {
   role: Role;
+  name: string;
   active: string;
   onNavigate: (value: string) => void;
   onLogout: () => void;
@@ -156,13 +243,17 @@ function Sidebar({ role, active, onNavigate, onLogout }: {
         <button className="nav-item"><CircleHelp size={18} /><span>Help</span></button>
         <button className="nav-item"><Settings size={18} /><span>Settings</span></button>
         <button className="profile-button" onClick={onLogout}>
-          <span className="avatar">{role === "customer" ? "MC" : "NW"}</span>
-          <span className="profile-copy"><strong>{role === "customer" ? "Mia Carter" : "Noah Williams"}</strong><small>{role === "customer" ? "Customer" : "Technician"}</small></span>
+          <span className="avatar">{getInitials(name)}</span>
+          <span className="profile-copy"><strong>{name}</strong><small>{role === "customer" ? "Customer" : "Technician"}</small></span>
           <LogOut size={16} />
         </button>
       </div>
     </aside>
   );
+}
+
+function getInitials(name: string): string {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "?";
 }
 
 function Header({ title, onMenu, role }: { title: string; onMenu: () => void; role: Role }) {
@@ -180,14 +271,7 @@ function Header({ title, onMenu, role }: { title: string; onMenu: () => void; ro
           {notificationsOpen && (
             <div className="notification-popover">
               <div className="notification-heading"><strong>Notifications</strong><button type="button" onClick={() => setNotificationsOpen(false)} aria-label="Close notifications"><X size={15} /></button></div>
-              <button type="button" className="notification-item">
-                <span className="notification-dot" />
-                <span><strong>CD-1048 moved to in progress</strong><small>18 Nov, 11:20</small></span>
-              </button>
-              <button type="button" className="notification-item">
-                <span className="notification-dot muted" />
-                <span><strong>Repair ticket submitted</strong><small>12 Nov, 14:08</small></span>
-              </button>
+              <p className="notification-empty">Ticket notifications are not connected yet.</p>
             </div>
           )}
         </div>
@@ -201,7 +285,15 @@ function StatusPill({ status }: { status: Status }) {
   return <span className={`status-pill ${statusClass[status]}`}><span />{status}</span>;
 }
 
-function CustomerDashboard({ tickets, onCreate, onSelect }: { tickets: RepairTicket[]; onCreate: () => void; onSelect: (ticket: RepairTicket) => void }) {
+function CustomerDashboard({ tickets, name, isLoading, error, onRetry, onCreate, onSelect }: {
+  tickets: RepairTicket[];
+  name: string;
+  isLoading: boolean;
+  error: string;
+  onRetry: () => void;
+  onCreate: () => void;
+  onSelect: (ticket: RepairTicket) => void;
+}) {
   const [filter, setFilter] = useState("All tickets");
   const visible = filter === "All tickets" ? tickets : tickets.filter((ticket) => ticket.status === filter);
   const active = tickets.filter((ticket) => ticket.status !== "Completed").length;
@@ -210,8 +302,8 @@ function CustomerDashboard({ tickets, onCreate, onSelect }: { tickets: RepairTic
     <div className="dashboard customer-dashboard">
       <section className="welcome-row">
         <div>
-          <p className="eyebrow">Tuesday, 18 November</p>
-          <h1>Good afternoon, Mia</h1>
+          <p className="eyebrow">Your repair desk</p>
+          <h1>Welcome, {name}</h1>
         </div>
         <button className="primary-button" onClick={onCreate}><Plus size={18} />New ticket</button>
       </section>
@@ -250,6 +342,12 @@ function CustomerDashboard({ tickets, onCreate, onSelect }: { tickets: RepairTic
           </label>
         </div>
 
+        {error && <div className="api-error" role="alert"><span>{error}</span><button type="button" className="text-button" onClick={onRetry}>Try again</button></div>}
+        {isLoading ? (
+          <div className="ticket-empty">Loading your tickets…</div>
+        ) : !error && visible.length === 0 ? (
+          <div className="ticket-empty">No tickets yet. Use “New ticket” when you’re ready to book a repair.</div>
+        ) : (
         <div className="ticket-list">
           {visible.map((ticket) => (
             <article className="ticket-row" key={ticket.id}>
@@ -264,142 +362,49 @@ function CustomerDashboard({ tickets, onCreate, onSelect }: { tickets: RepairTic
             </article>
           ))}
         </div>
+        )}
       </section>
     </div>
   );
 }
 
-function TechnicianDashboard({ tickets, setTickets }: {
-  tickets: RepairTicket[];
-  setTickets: React.Dispatch<React.SetStateAction<RepairTicket[]>>;
-}) {
-  const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<RepairTicket | null>(tickets[0]);
-  const [draftStatus, setDraftStatus] = useState<Status>(tickets[0]?.status ?? "Submitted");
-  const [note, setNote] = useState("");
-  const [savedNotes, setSavedNotes] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState("");
-  const filtered = useMemo(() => tickets.filter((ticket) =>
-    `${ticket.id} ${ticket.device} ${ticket.customer} ${ticket.problem}`.toLowerCase().includes(query.toLowerCase())
-  ), [tickets, query]);
-
-  useEffect(() => {
-    if (selected) setNote(savedNotes[selected.id] ?? "");
-  }, [selected, savedNotes]);
-
-  function selectTicket(ticket: RepairTicket) {
-    setSelected(ticket);
-    setDraftStatus(ticket.status);
-  }
-
-  function saveStatus() {
-    if (!selected) return;
-    setTickets((current) => current.map((ticket) => ticket.id === selected.id ? { ...ticket, status: draftStatus } : ticket));
-    setSelected({ ...selected, status: draftStatus });
-    setMessage(`Status saved as ${draftStatus}`);
-    window.setTimeout(() => setMessage(""), 2400);
-  }
-
-  function saveNote() {
-    if (!selected) return;
-    setSavedNotes((current) => ({ ...current, [selected.id]: note.trim() }));
-    setMessage(note.trim() ? "Note saved" : "Note cleared");
-    window.setTimeout(() => setMessage(""), 2400);
-  }
-
+function TechnicianDashboard({ email }: { email: string }) {
   return (
     <div className="dashboard technician-dashboard">
       <section className="welcome-row">
         <div>
-          <p className="eyebrow">Tuesday, 18 November</p>
-          <h1>Assigned repairs</h1>
+          <p className="eyebrow">Technician account</p>
+          <h1>Welcome, {getDisplayName(email)}</h1>
         </div>
-        <label className="search-box">
-          <Search size={17} />
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search tickets" />
-          {query && <button type="button" className="search-clear" onClick={() => setQuery("")} aria-label="Clear search"><X size={14} /></button>}
-        </label>
       </section>
-
-      <section className="tech-overview">
-        <article className="metric-card"><span>Assigned</span><strong>{tickets.filter((ticket) => ticket.status !== "Completed").length}</strong><small>open tickets</small></article>
-        <article className="metric-card"><span>Waiting</span><strong>{tickets.filter((ticket) => ticket.status === "Waiting for parts").length}</strong><small>need parts</small></article>
-        <article className="metric-card"><span>Finished</span><strong>{tickets.filter((ticket) => ticket.status === "Completed").length}</strong><small>this week</small></article>
-      </section>
-
-      <section className="workbench">
-        <div className="ticket-worklist">
-          <div className="worklist-header"><strong>Tickets</strong><span>{filtered.length}</span></div>
-          {filtered.map((ticket) => (
-            <button key={ticket.id} className={selected?.id === ticket.id ? "worklist-item active" : "worklist-item"} onClick={() => selectTicket(ticket)}>
-              <div className="worklist-meta"><strong>{ticket.id}</strong><time>{ticket.date}</time></div>
-              <span>{ticket.device}</span>
-              <p>{ticket.customer}</p>
-            </button>
-          ))}
-          {filtered.length === 0 && <div className="no-tickets"><Search size={18} /><span>No matching tickets</span></div>}
+      <section className="backend-notice" role="status">
+        <Wrench size={20} />
+        <div>
+          <strong>Your account is connected.</strong>
+          <p>The current API supports customer tickets, but does not yet provide a technician assigned-ticket endpoint. Once that route is added, this page can show real assignments.</p>
         </div>
-
-        {selected ? (
-          <article className="ticket-detail">
-            <div className="detail-header">
-              <div><p className="eyebrow">Repair ticket</p><h3>{selected.id}</h3></div>
-              <StatusPill status={selected.status} />
-            </div>
-            <div className="detail-device">
-              <div className="device-icon large"><Laptop size={25} /></div>
-              <div><span>Device</span><strong>{selected.device}</strong></div>
-            </div>
-            <div className="detail-grid">
-              <div><span>Customer</span><strong>{selected.customer}</strong></div>
-              <div><span>Submitted</span><strong>{selected.date}, 09:42</strong></div>
-            </div>
-            <div className="problem-block">
-              <span>Problem description</span>
-              <p>{selected.problem}</p>
-            </div>
-            <div className="status-control">
-              <label htmlFor="status">Update status</label>
-              <div className="status-actions">
-                <select id="status" value={draftStatus} onChange={(event) => setDraftStatus(event.target.value as Status)}>
-                  <option>Submitted</option>
-                  <option>In progress</option>
-                  <option>Waiting for parts</option>
-                  <option>Completed</option>
-                </select>
-                <button className="secondary-button" onClick={saveStatus}>Save</button>
-              </div>
-            </div>
-            <div className="technician-note">
-              <label htmlFor="technician-note">Technician note</label>
-              <textarea id="technician-note" value={note} onChange={(event) => setNote(event.target.value)} placeholder="Add a short update for the repair record" rows={3} />
-              <button type="button" className="secondary-button note-button" onClick={saveNote}>Save note</button>
-            </div>
-          </article>
-        ) : (
-          <article className="ticket-detail empty-detail">Select a ticket to view details</article>
-        )}
       </section>
-      {message && <div className="toast" role="status"><span>✓</span>{message}</div>}
     </div>
   );
 }
 
-function NewTicketModal({ onClose, onCreate }: { onClose: () => void; onCreate: (ticket: RepairTicket) => void }) {
+function NewTicketModal({ onClose, onCreate }: { onClose: () => void; onCreate: (device: string, problem: string) => Promise<void> }) {
   const [device, setDevice] = useState("");
   const [problem, setProblem] = useState("");
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function submit(event: React.FormEvent) {
+  async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!device.trim() || !problem.trim()) return;
-    onCreate({
-      id: `CD-${1049 + Math.floor(Math.random() * 100)}`,
-      device: device.trim(),
-      problem: problem.trim(),
-      status: "Submitted",
-      date: "18 Nov",
-      customer: "Mia Carter",
-    });
+    setError("");
+    setIsSubmitting(true);
+    try {
+      await onCreate(device.trim(), problem.trim());
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : "The ticket could not be submitted.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -416,9 +421,10 @@ function NewTicketModal({ onClose, onCreate }: { onClose: () => void; onCreate: 
           <label>What seems to be wrong?
             <textarea value={problem} onChange={(event) => setProblem(event.target.value)} placeholder="Describe the issue as clearly as you can" rows={5} />
           </label>
+          {error && <p className="form-error" role="alert">{error}</p>}
           <div className="modal-actions">
             <button type="button" className="secondary-button" onClick={onClose}>Cancel</button>
-            <button type="submit" className="primary-button">Submit ticket</button>
+            <button type="submit" className="primary-button" disabled={isSubmitting || !device.trim() || !problem.trim()}>{isSubmitting ? "Submitting..." : "Submit ticket"}</button>
           </div>
         </form>
       </div>
@@ -466,29 +472,128 @@ function TicketDetailModal({ ticket, onClose }: { ticket: RepairTicket; onClose:
 }
 
 function App() {
-  const [role, setRole] = useState<Role | null>(null);
-  const [active, setActive] = useState(role === "customer" ? "Overview" : "Overview");
-  const [tickets, setTickets] = useState(initialTickets);
+  const [session, setSession] = useState<AuthSession | null>(null);
+  const [active, setActive] = useState("Overview");
+  const [tickets, setTickets] = useState<RepairTicket[]>([]);
+  const [ticketsLoading, setTicketsLoading] = useState(false);
+  const [ticketsError, setTicketsError] = useState("");
+  const [ticketsReload, setTicketsReload] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedCustomerTicket, setSelectedCustomerTicket] = useState<RepairTicket | null>(null);
   const [mobileNav, setMobileNav] = useState(false);
 
-  if (!role) return <Login onLogin={(nextRole) => { setRole(nextRole); setActive("Overview"); }} />;
+  useEffect(() => {
+    if (!session || session.role !== "customer") {
+      setTickets([]);
+      setTicketsLoading(false);
+      setTicketsError("");
+      return;
+    }
+
+    const controller = new AbortController();
+    const customerName = getDisplayName(session.user.email);
+    setTicketsLoading(true);
+    setTicketsError("");
+
+    apiRequest<{ tickets: ApiTicket[] }>("/api/tickets", {
+      token: session.token,
+      signal: controller.signal,
+    })
+      .then((response) => {
+        if (!Array.isArray(response.tickets)) {
+          throw new Error("The API returned an unexpected ticket list.");
+        }
+        setTickets(response.tickets.map((ticket) => mapTicket(ticket, customerName)));
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        setTicketsError(error instanceof Error ? error.message : "Could not load your tickets.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setTicketsLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [session, ticketsReload]);
+
+  async function handleLogin(email: string, password: string, expectedRole: Role) {
+    const response = await apiRequest<LoginResponse>("/api/auth/login", {
+      method: "POST",
+      body: { email, password },
+    });
+
+    if (
+      typeof response?.token !== "string" ||
+      typeof response.user?.user_id !== "number" ||
+      typeof response.user.email !== "string" ||
+      typeof response.user.role !== "string"
+    ) {
+      throw new Error("The API returned an unexpected login response.");
+    }
+
+    const role = response.user.role.toLowerCase();
+    if (role !== "customer" && role !== "technician") {
+      throw new Error(`This account role (${response.user.role}) does not have a frontend page yet.`);
+    }
+    if (role !== expectedRole) {
+      throw new Error(`This account is registered as a ${role}. Choose ${role} above and try again.`);
+    }
+
+    setTickets([]);
+    setSession({
+      user: response.user,
+      token: response.token,
+      role,
+    });
+    setActive("Overview");
+  }
+
+  async function handleRegister(details: { email: string; password: string; first_name: string; last_name: string }) {
+    await apiRequest("/api/auth/register", {
+      method: "POST",
+      body: details,
+    });
+  }
+
+  async function handleCreateTicket(device: string, problem: string) {
+    if (!session || session.role !== "customer") {
+      throw new Error("Sign in with a customer account before creating a ticket.");
+    }
+
+    const response = await apiRequest<{ ticket: ApiTicket }>("/api/tickets", {
+      method: "POST",
+      token: session.token,
+      body: { description: `Device: ${device}\nProblem: ${problem}` },
+    });
+
+    const ticket = mapTicket(response.ticket, getDisplayName(session.user.email));
+    setTickets((current) => [ticket, ...current]);
+    setModalOpen(false);
+  }
+
+  function logout() {
+    setSession(null);
+    setTickets([]);
+    setSelectedCustomerTicket(null);
+    setActive("Overview");
+  }
+
+  if (!session) return <Login onLogin={handleLogin} onRegister={handleRegister} />;
 
   return (
     <div className="app-shell">
       <div className={mobileNav ? "sidebar-wrap open" : "sidebar-wrap"} onClick={() => setMobileNav(false)}>
         <div onClick={(event) => event.stopPropagation()}>
-          <Sidebar role={role} active={active} onNavigate={(value) => { setActive(value); setMobileNav(false); }} onLogout={() => setRole(null)} />
+          <Sidebar role={session.role} name={getDisplayName(session.user.email)} active={active} onNavigate={(value) => { setActive(value); setMobileNav(false); }} onLogout={logout} />
         </div>
       </div>
       <main className="main-area">
-        <Header title={active} role={role} onMenu={() => setMobileNav(true)} />
-        {role === "customer"
-          ? <CustomerDashboard tickets={tickets.filter((ticket) => ticket.customer === "Mia Carter")} onCreate={() => setModalOpen(true)} onSelect={setSelectedCustomerTicket} />
-          : <TechnicianDashboard tickets={tickets} setTickets={setTickets} />}
+        <Header title={active} role={session.role} onMenu={() => setMobileNav(true)} />
+        {session.role === "customer"
+          ? <CustomerDashboard tickets={tickets} name={getDisplayName(session.user.email)} isLoading={ticketsLoading} error={ticketsError} onRetry={() => setTicketsReload((reload) => reload + 1)} onCreate={() => setModalOpen(true)} onSelect={setSelectedCustomerTicket} />
+          : <TechnicianDashboard email={session.user.email} />}
       </main>
-      {modalOpen && <NewTicketModal onClose={() => setModalOpen(false)} onCreate={(ticket) => { setTickets((current) => [ticket, ...current]); setModalOpen(false); }} />}
+      {modalOpen && <NewTicketModal onClose={() => setModalOpen(false)} onCreate={handleCreateTicket} />}
       {selectedCustomerTicket && <TicketDetailModal ticket={selectedCustomerTicket} onClose={() => setSelectedCustomerTicket(null)} />}
     </div>
   );

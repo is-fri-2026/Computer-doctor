@@ -15,7 +15,7 @@ A ticket based informatic system for computer related problems and repairs
 
 | Part | URL |
 |------|-----|
-| Web app | Not deployed |
+| Web app | [Computer Doctor](https://is-fri-2026.github.io/Computer-doctor/) |
 | API (+ docs) | Not deployed |
 | Health check | Not deployed |
 | Mobile app | Not deployed |
@@ -38,7 +38,7 @@ flowchart LR
 | Part | Technology |
 |------|------------|
 | Backend | Node.js + Express(TypeScript) |
-| Web front end | HTTP, CSS, TypeScript |
+| Web front end | React, TypeScript, Vite |
 | Database | MariaDB |
 | Mobile | React native (TypeScritp) |
 | Cloud | Azure |
@@ -59,13 +59,31 @@ Passwords - hashed
 ### Start
 ```bash
 npm install
+cp .env.example .env.local
 npm run dev
 ```
 
-Open the Vite URL shown in the terminal. Use the role switch on the login screen to preview the customer or technician interface.
+In a second terminal, start the API from `src/backend` after configuring its database
+connection and `JWT_SECRET`:
+```bash
+cd src/backend
+npm install
+npm run dev
+```
 
-The current frontend uses local mock ticket data. Customer and technician actions are
-interactive in the browser, but do not yet call the backend API.
+For local development, `VITE_API_BASE_URL` defaults to `http://localhost:3000`.
+The API's database and JWT settings must be configured in `src/backend`.
+
+Open the Vite URL shown in the terminal. Registration and login use the API, and customer
+tickets load from the authenticated user's ticket endpoint. New tickets are also submitted
+to the API. Technician sign-in works, but the backend does not yet expose an assigned-ticket
+endpoint, so that page explains the missing integration instead of showing sample tickets.
+
+The GitHub Pages build reads `VITE_API_BASE_URL` from the repository Actions variable of
+the same name. Set it to the deployed API URL under **Settings → Secrets and variables →
+Actions → Variables**, then rerun the deploy workflow. Without a deployed API, the hosted
+frontend cannot register or sign in. The login token stays in memory, so refreshing signs
+the user out.
 
 ### Tests
 ```bash
