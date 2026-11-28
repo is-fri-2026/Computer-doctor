@@ -58,18 +58,14 @@ Passwords - hashed
 
 ### Start
 ```bash
+# Frontend (from the repository root)
 npm install
 cp .env.example .env.local
 npm run dev
 ```
 
-In a second terminal, start the API from `src/backend` after configuring its database
-connection and `JWT_SECRET`:
-```bash
-cd src/backend
-npm install
-npm run dev
-```
+Open the Vite URL shown in the terminal. To configure MariaDB and start the API from a
+second terminal, follow [src/backend/README.md](src/backend/README.md).
 
 For local development, `VITE_API_BASE_URL` defaults to `http://localhost:3000`.
 The API's database and JWT settings must be configured in `src/backend`.
