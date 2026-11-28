@@ -39,9 +39,9 @@ flowchart LR
 |------|------------|
 | Backend | Node.js + Express(TypeScript) |
 | Web front end | HTTP, CSS, TypeScript |
-| Database | MySQL |
+| Database | MariaDB |
 | Mobile | React native (TypeScritp) |
-| Cloud | Railway |
+| Cloud | Azure |
 | LLM provider | Google Gemini API |
 
 Reasons: see [docs/decisions/](docs/decisions/).
