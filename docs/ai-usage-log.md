@@ -12,6 +12,6 @@ The rules are in `AI-POLICY.md` in the course materials repository.
 
 
 ## Lessons learned
-Logically seperating router, controllers, services and middleware makes the backend easier to maintain
-JWT authentication allows the backend user to identify without login sessions
+- Logically seperating router, controllers, services and middleware makes the backend easier to maintain
+- JWT authentication allows the backend user to identify without login sessions
 
