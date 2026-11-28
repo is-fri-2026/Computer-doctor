@@ -51,11 +51,22 @@ erDiagram
         timestamp uploaded_at
     }
 
+    TICKET_STATUS_HISTORY {
+        int history_id PK
+        int ticket_id FK
+        int changed_by FK
+        enum old_status
+        enum new_status
+        timestamp changed_at
+    }
+
     USER ||--o| CUSTOMER : has_profile
     USER ||--o| TECHNICIAN : has_profile
     CUSTOMER ||--o{ TICKET : creates
     TECHNICIAN |o--o{ TICKET : handles
     TICKET ||--o{ TICKET_PHOTOS : contains
+    TICKET ||--o{ TICKET_STATUS_HISTORY : tracks
+    USER ||--o{ TICKET_STATUS_HISTORY : changes
 
 ```
 
