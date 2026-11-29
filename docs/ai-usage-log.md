@@ -11,6 +11,7 @@ The rules are in `AI-POLICY.md` in the course materials repository.
 2026-11-28 | @BigBosko | GPT-6 | Generate JWT authentication middleware and role-based authorization middleware. | Kept |
 2026-11-28 | @BigBosko | GPT-6 |Generate ticket creation, customer ticket listing and individual ticket retrieval endpoints. |  Kept |
 | 2026-11-28 | @KirilOMG1 | GitHub Copilot | Add local database setup matching the existing registration and ticket SQL queries. | Kept after checking table and column names against the backend services. |
+| 2026-11-29 | @KirilOMG1 | GitHub Copilot | I used Copilot to connect the React login, registration and ticket pages to the backend API. I checked the API fields and tested registration, login and creating a ticket locally. | Kept the changes after confirming the ticket was still there after refreshing the page. |
 
 
 ## Lessons learned
