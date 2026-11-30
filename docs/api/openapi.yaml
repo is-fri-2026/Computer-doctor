@@ -15,6 +15,10 @@ tags:
     description: Customer registration and login
   - name: Tickets
     description: Repair ticket management
+  - name: Technician
+    description: Technician ticket management
+  - name: Administration
+    description: Administrative operations
 
 paths:
   /api/auth/register:
@@ -95,7 +99,7 @@ paths:
 
   /api/tickets:
     post:
-      operationId: getCustomerTickets
+      operationId: createTicket
       tags:
         - Tickets
       summary: Create a repair ticket
@@ -160,7 +164,171 @@ paths:
           description: User does not have permission
         '500':
           description: Internal server error
+  /api/technician/tickets:
+    get:
+      operationId: getMyTechnicianTickets
+      tags:
+        - Technician
+      summary: Get assigned tickets
+      description: Returns all tickets assigned to the authenticated technician.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Assigned tickets retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tickets:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TechnicianTicket'
+        '401':
+          description: Authentication token missing or invalid
+        '403':
+          description: User is not a technician
+        '500':
+          description: Internal server error
 
+  /api/technician/available-tickets:
+    get:
+      operationId: getAvailableTickets
+      tags:
+        - Technician
+      summary: Get available tickets
+      description: Returns pending tickets that have not yet been claimed by a technician.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Available tickets retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tickets:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AvailableTicket'
+        '401':
+          description: Authentication token missing or invalid
+        '403':
+          description: User is not a technician
+        '500':
+          description: Internal server error
+
+  /api/technician/tickets/{id}/claim:
+    patch:
+      operationId: claimTicket
+      tags:
+        - Technician
+      summary: Claim an available ticket
+      description: Claims a pending ticket for the authenticated technician. Only one technician can claim a ticket.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Ticket ID
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Ticket claimed successfully
+        '400':
+          description: Invalid ticket ID
+        '401':
+          description: Authentication token missing or invalid
+        '403':
+          description: User is not an active technician
+        '404':
+          description: Ticket not found
+        '409':
+          description: Ticket is no longer available
+        '500':
+          description: Internal server error
+
+  /api/technician/tickets/{id}/status:
+    patch:
+      operationId: updateTechnicianTicketStatus
+      tags:
+        - Technician
+      summary: Update ticket status
+      description: >
+        Updates the status of a ticket assigned to the authenticated technician.
+        Allowed transitions are assigned to in_progress and in_progress to completed.
+        Status changes are recorded in ticket_status_history.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Ticket ID
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - status
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - in_progress
+                    - completed
+                  example: in_progress
+      responses:
+        '200':
+          description: Ticket status updated successfully
+        '400':
+          description: Invalid ticket ID, status, or status transition
+        '401':
+          description: Authentication token missing or invalid
+        '403':
+          description: User is not a technician
+        '404':
+          description: Assigned ticket not found
+        '500':
+          description: Internal server error
+
+  /api/admin/technicians:
+    post:
+      operationId: createTechnician
+      tags:
+        - Administration
+      summary: Create a technician account
+      description: Creates a new technician account. Requires administrator privileges.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTechnicianRequest'
+      responses:
+        '201':
+          description: Technician created successfully
+        '400':
+          description: Invalid or missing technician data
+        '401':
+          description: Authentication token missing or invalid
+        '403':
+          description: User is not an administrator
+        '500':
+          description: Internal server error
+  
   /api/tickets/{id}:
     get:
       operationId: getTicketById
