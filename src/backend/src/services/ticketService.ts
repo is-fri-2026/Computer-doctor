@@ -111,10 +111,11 @@ export async function getAssignedTechnicianTickets(userId: number) {
     return rows;
 }
 
+
 export async function updateAssignedTicketStatus(
     ticketId: number,
     userId: number,
-    newStatus: "in_progress" | "completed"
+    newStatus: "assigned" | "waiting_for_parts" | "in_progress" | "completed"
 ) {
     const connection = await db.getConnection();
 
@@ -141,13 +142,16 @@ export async function updateAssignedTicketStatus(
 
         const currentStatus = tickets[0].status;
 
-        if (
-            (currentStatus === "assigned" && newStatus !== "in_progress") ||
-            (currentStatus === "in_progress" && newStatus !== "completed") ||
-            (currentStatus !== "assigned" && currentStatus !== "in_progress")
-        ) {
+        const validStatuses = [
+            "assigned",
+            "waiting_for_parts",
+            "in_progress",
+            "completed"
+        ];
+
+        if (!validStatuses.includes(newStatus)) {
             await connection.rollback();
-            return { error: "invalid_transition" as const };
+            return { error: "invalid_status" as const };
         }
 
         await connection.execute(
@@ -180,6 +184,7 @@ export async function updateAssignedTicketStatus(
         connection.release();
     }
 }
+
 
 export async function getAvailableTickets() {
     const [rows] = await db.execute(
