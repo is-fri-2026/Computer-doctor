@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "test": "node --import tsx --test src/tests/*.test.ts",
-    "dev": "tsx watch src/server.ts"
+    "dev": "tsx watch src/server.ts",
+    "create-admin": "tsx scripts/createAdmin.ts"
   },
   "keywords": [],
   "author": "",

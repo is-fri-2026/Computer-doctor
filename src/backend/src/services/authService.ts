@@ -53,6 +53,64 @@ export async function registerCustomer(data: RegisterCustomer) {
 }
 
 
+interface RegisterTechnician {
+    email: string;
+    password: string;
+    first_name: string;
+    last_name: string;
+    phone: string;
+    hire_date: string;
+}
+
+export async function registerTechnician(data: RegisterTechnician) {
+    const connection = await db.getConnection();
+
+    try {
+        await connection.beginTransaction();
+
+        // Hash the password
+        const passwordHash = await argon2.hash(data.password);
+
+        // Create user account
+        const [userResult] = await connection.execute<ResultSetHeader>(
+            `INSERT INTO users (email, password_hash, role)
+             VALUES (?, ?, 'technician')`,
+            [data.email, passwordHash]
+        );
+
+        const userId = userResult.insertId;
+
+        // Create technician profile
+        const [technicianResult] = await connection.execute<ResultSetHeader>(
+            `INSERT INTO technicians
+             (user_id, first_name, last_name, phone, hire_date, is_active)
+             VALUES (?, ?, ?, ?, ?, 1)`,
+            [
+                userId,
+                data.first_name,
+                data.last_name,
+                data.phone,
+                data.hire_date
+            ]
+        );
+
+        await connection.commit();
+
+        return {
+            user_id: userId,
+            technician_id: technicianResult.insertId,
+            email: data.email
+        };
+
+    } catch (error) {
+        await connection.rollback();
+        throw error;
+    } finally {
+        connection.release();
+    }
+}
+
+
 export async function loginUser(email: string, password: string) {
     // Find user by email
     const [rows] = await db.execute(
