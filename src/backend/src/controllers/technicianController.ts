@@ -1,7 +1,6 @@
 import type { Response } from "express";
 import type { AuthRequest } from "../middleware/authMiddleware.js";
-import { getAssignedTechnicianTickets } from "../services/ticketService.js";
-import { updateAssignedTicketStatus, getAvailableTickets, claimTicket } from "../services/ticketService.js";
+import { getAssignedTechnicianTickets, updateAssignedTicketStatus, getAvailableTickets, claimTicket  } from "../services/ticketService.js";
 
 export async function getMyTickets(
     req: AuthRequest,
@@ -23,6 +22,7 @@ export async function getMyTickets(
     }
 }
 
+
 export async function updateTicketStatus(
     req: AuthRequest,
     res: Response
@@ -37,27 +37,33 @@ export async function updateTicketStatus(
             });
         }
 
-        if (status !== "in_progress" && status !== "completed") {
+        const validStatuses = [
+            "assigned",
+            "waiting_for_parts",
+            "in_progress",
+            "completed"
+        ] as const;
+
+        if (
+            typeof status !== "string" ||
+            !validStatuses.includes(status as typeof validStatuses[number])
+        ) {
             return res.status(400).json({
                 message: "Invalid ticket status."
             });
         }
 
+        const newStatus = status as typeof validStatuses[number];
+
         const result = await updateAssignedTicketStatus(
             ticketId,
             req.user!.user_id,
-            status
+            newStatus
         );
 
         if (result.error === "not_found") {
             return res.status(404).json({
                 message: "Assigned ticket not found."
-            });
-        }
-
-        if (result.error === "invalid_transition") {
-            return res.status(400).json({
-                message: "Invalid status transition."
             });
         }
 
@@ -73,6 +79,7 @@ export async function updateTicketStatus(
         });
     }
 }
+
 
 export async function getAvailableTicketsController(
     req: AuthRequest,

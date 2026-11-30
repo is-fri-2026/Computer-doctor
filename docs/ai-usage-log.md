@@ -16,6 +16,7 @@ The rules are in `AI-POLICY.md` in the course materials repository.
 | 2026-11-30 | @BigBosko | GPT-6 | Assistance writing  backend tests with Supertest, configuring Github Actions CI and troubleshooting CI errors | Implemented 6 backend tests, configured automated CI checks, fixed MariaDB SSL connection issues. All tests and CI checks passed | 
 | 2026-11-30 | @BigBosko | GPT-6 | Assistance configuring Docker for the backend and MariaDB, creating Dockerfile and Docker compose. | Kept, because successfully the docker images and started the backend and MariaDB containers. Verified that the app works correctly inside the containers |
 | 2026-11-30 | @BigBosko | GPT-6 | Assistance writing API functionality for admin creating Technician accounts, assigning tickets and managing ticket status  | Kept |
+| 2026-11-30 | @KirilOMG1 | GitHub Copilot | Update the customer ticket screen to match the current Pending and Assigned API statuses. | Kept after checking both status values, filtering, and the ticket progress display with mocked API responses. |
 
 
 ## Lessons learned

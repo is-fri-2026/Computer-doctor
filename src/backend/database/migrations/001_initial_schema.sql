@@ -47,8 +47,8 @@ CREATE TABLE tickets (
         'pending',
         'assigned',
         'in_progress',
-        'completed',
-        'cancelled'
+        'waiting_for_parts',
+        'completed'
     ) NOT NULL DEFAULT 'pending',
     date_created TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     date_completed TIMESTAMP NULL,
@@ -76,15 +76,15 @@ CREATE TABLE ticket_status_history (
         'pending',
         'assigned',
         'in_progress',
-        'completed',
-        'cancelled'
+        'waiting_for_parts',
+        'completed'
     ),
     new_status ENUM(
         'pending',
         'assigned',
         'in_progress',
-        'completed',
-        'cancelled'
+        'waiting_for_parts',
+        'completed'
     ) NOT NULL,
     changed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (ticket_id)
