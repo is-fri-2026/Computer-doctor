@@ -21,7 +21,7 @@ import { apiRequest, type ApiTicket, type ApiUser, type LoginResponse } from "./
 import "./styles.css";
 
 type Role = "customer" | "technician" | "admin";
-type Status = "Submitted" | "In progress" | "Waiting for parts" | "Completed";
+type Status = "Pending" | "Assigned";
 
 type RepairTicket = {
   id: string;
@@ -47,10 +47,8 @@ function getDisplayName(email: string): string {
 
 function mapStatus(status: string): Status {
   const normalized = status.trim().toLowerCase().replace(/[_-]+/g, " ");
-  if (normalized === "pending" || normalized === "submitted") return "Submitted";
-  if (normalized === "in progress") return "In progress";
-  if (normalized === "waiting for parts") return "Waiting for parts";
-  if (normalized === "completed" || normalized === "done") return "Completed";
+  if (normalized === "pending") return "Pending";
+  if (normalized === "assigned") return "Assigned";
   throw new Error(`The API returned an unsupported ticket status: ${status}`);
 }
 
@@ -80,10 +78,8 @@ function mapTicket(ticket: ApiTicket | null | undefined, customer: string): Repa
 }
 
 const statusClass: Record<Status, string> = {
-  Submitted: "status-blue",
-  "In progress": "status-orange",
-  "Waiting for parts": "status-purple",
-  Completed: "status-green",
+  Pending: "status-blue",
+  Assigned: "status-orange",
 };
 
 function Brand() {
@@ -305,8 +301,6 @@ function CustomerDashboard({ tickets, name, isLoading, error, onRetry, onCreate,
 }) {
   const [filter, setFilter] = useState("All tickets");
   const visible = filter === "All tickets" ? tickets : tickets.filter((ticket) => ticket.status === filter);
-  const active = tickets.filter((ticket) => ticket.status !== "Completed").length;
-
   return (
     <div className="dashboard customer-dashboard">
       <section className="welcome-row">
@@ -320,15 +314,11 @@ function CustomerDashboard({ tickets, name, isLoading, error, onRetry, onCreate,
       <section className="summary-grid">
         <article className="summary-card">
           <div className="summary-icon blue"><Ticket size={19} /></div>
-          <div><span>Active repairs</span><strong>{active}</strong></div>
+          <div><span>Pending</span><strong>{tickets.filter((ticket) => ticket.status === "Pending").length}</strong></div>
         </article>
         <article className="summary-card">
           <div className="summary-icon orange"><Wrench size={19} /></div>
-          <div><span>In progress</span><strong>{tickets.filter((ticket) => ticket.status === "In progress").length}</strong></div>
-        </article>
-        <article className="summary-card">
-          <div className="summary-icon green"><Monitor size={19} /></div>
-          <div><span>Completed</span><strong>{tickets.filter((ticket) => ticket.status === "Completed").length}</strong></div>
+          <div><span>Assigned</span><strong>{tickets.filter((ticket) => ticket.status === "Assigned").length}</strong></div>
         </article>
       </section>
 
@@ -342,10 +332,8 @@ function CustomerDashboard({ tickets, name, isLoading, error, onRetry, onCreate,
             <span className="sr-only">Filter tickets</span>
             <select value={filter} onChange={(event) => setFilter(event.target.value)}>
               <option>All tickets</option>
-              <option>Submitted</option>
-              <option>In progress</option>
-              <option>Waiting for parts</option>
-              <option>Completed</option>
+              <option>Pending</option>
+              <option>Assigned</option>
             </select>
             <ChevronDown size={15} />
           </label>
@@ -442,8 +430,8 @@ function NewTicketModal({ onClose, onCreate }: { onClose: () => void; onCreate: 
 }
 
 function TicketDetailModal({ ticket, onClose }: { ticket: RepairTicket; onClose: () => void }) {
-  const stages: Status[] = ["Submitted", "In progress", "Waiting for parts", "Completed"];
-  const currentIndex = ticket.status === "Waiting for parts" ? 2 : stages.indexOf(ticket.status);
+  const stages: Status[] = ["Pending", "Assigned"];
+  const currentIndex = stages.indexOf(ticket.status);
 
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>

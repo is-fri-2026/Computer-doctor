@@ -101,7 +101,7 @@ button { color: inherit; }
 .dashboard { width: min(1120px, calc(100% - 76px)); margin: 0 auto; padding: 38px 0 64px; }
 .welcome-row { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 26px; }
 .welcome-row h1 { margin: 0; font-family: "Manrope", sans-serif; font-size: 34px; line-height: 1.1; letter-spacing: -1.5px; }
-.summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+.summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
 .summary-card { height: 104px; display: flex; align-items: center; gap: 14px; border: 1px solid #dfddd6; border-radius: 10px; padding: 18px; background: #fffdf8; }
 .summary-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; }
 .summary-icon.blue { background: #dde7ef; color: #315b82; }
@@ -226,7 +226,7 @@ button { color: inherit; }
 .detail-copy { padding: 18px 0 14px; }
 .detail-copy span { color: #92979b; font-size: 9px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
 .detail-copy p { margin: 7px 0 0; color: #60676d; font-size: 12px; line-height: 1.6; }
-.progress-list { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid #e8e5de; padding-top: 16px; }
+.progress-list { display: grid; grid-template-columns: repeat(2, 1fr); border-top: 1px solid #e8e5de; padding-top: 16px; }
 .progress-step { position: relative; display: flex; flex-direction: column; gap: 7px; color: #a1a39f; }
 .progress-step::before { content: ""; position: absolute; top: 12px; left: 24px; right: 0; height: 1px; background: #dedbd3; }
 .progress-step:last-child::before { display: none; }
@@ -287,7 +287,6 @@ button { color: inherit; }
   .welcome-row .primary-button { width: 43px; padding: 0; font-size: 0; }
   .summary-grid { grid-template-columns: 1fr 1fr; }
   .summary-card { height: 88px; }
-  .summary-card:last-child { display: none; }
   .ticket-row { grid-template-columns: 42px minmax(0, 1fr) 36px; gap: 9px; padding-inline: 12px; }
   .ticket-row .status-pill { grid-column: 2; margin-top: -17px; }
   .ticket-row time { display: none; }
