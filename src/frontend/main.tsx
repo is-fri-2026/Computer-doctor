@@ -16,10 +16,11 @@ import {
   Wrench,
   X,
 } from "lucide-react";
+import AdminDashboard, { AdminPasswordChange } from "./AdminDashboard";
 import { apiRequest, type ApiTicket, type ApiUser, type LoginResponse } from "./api";
 import "./styles.css";
 
-type Role = "customer" | "technician";
+type Role = "customer" | "technician" | "admin";
 type Status = "Submitted" | "In progress" | "Waiting for parts" | "Completed";
 
 type RepairTicket = {
@@ -36,6 +37,7 @@ type AuthSession = {
   user: ApiUser;
   token: string;
   role: Role;
+  mustChangePassword: boolean;
 };
 
 function getDisplayName(email: string): string {
@@ -165,6 +167,7 @@ function Login({
             <div className="role-switch" aria-label="Choose account type">
               <button type="button" className={role === "customer" ? "active" : ""} onClick={() => setRole("customer")}>Customer</button>
               <button type="button" className={role === "technician" ? "active" : ""} onClick={() => setRole("technician")}>Technician</button>
+              <button type="button" className={role === "admin" ? "active" : ""} onClick={() => setRole("admin")}>Admin</button>
             </div>
           ) : (
             <p className="register-note">Customer accounts are created here. Technician accounts are set up by the shop.</p>
@@ -198,12 +201,14 @@ function Login({
             {isSubmitting ? "Please wait..." : mode === "login" ? "Sign in" : "Create account"}
           </button>
           {mode === "login" && <button className="text-button" type="button" onClick={() => setNotice("Password reset is not available yet. Contact the shop if you need help signing in.")}>Forgot password?</button>}
-          <p className="auth-switch">
-            {mode === "login" ? "New here?" : "Already have an account?"}{" "}
-            <button type="button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); setNotice(""); }}>
-              {mode === "login" ? "Create an account" : "Sign in"}
-            </button>
-          </p>
+          {(role === "customer" || mode === "register") && (
+            <p className="auth-switch">
+              {mode === "login" ? "New here?" : "Already have an account?"}{" "}
+              <button type="button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); setNotice(""); }}>
+                {mode === "login" ? "Create an account" : "Sign in"}
+              </button>
+            </p>
+          )}
           <p className="demo-hint">Sign-in details are checked by the repair shop API.</p>
         </form>
       </section>
@@ -223,9 +228,13 @@ function Sidebar({ role, name, active, onNavigate, onLogout }: {
         { label: "Overview", icon: LayoutDashboard },
         { label: "My tickets", icon: Ticket },
       ]
-    : [
+    : role === "technician"
+      ? [
         { label: "Overview", icon: LayoutDashboard },
         { label: "Assigned tickets", icon: Ticket },
+      ]
+      : [
+        { label: "Technicians", icon: Ticket },
       ];
 
   return (
@@ -244,7 +253,7 @@ function Sidebar({ role, name, active, onNavigate, onLogout }: {
         <button className="nav-item"><Settings size={18} /><span>Settings</span></button>
         <button className="profile-button" onClick={onLogout}>
           <span className="avatar">{getInitials(name)}</span>
-          <span className="profile-copy"><strong>{name}</strong><small>{role === "customer" ? "Customer" : "Technician"}</small></span>
+          <span className="profile-copy"><strong>{name}</strong><small>{role === "admin" ? "Admin" : role === "customer" ? "Customer" : "Technician"}</small></span>
           <LogOut size={16} />
         </button>
       </div>
@@ -275,7 +284,7 @@ function Header({ title, onMenu, role }: { title: string; onMenu: () => void; ro
             </div>
           )}
         </div>
-        <div className="topbar-role">{role === "customer" ? "Customer" : "Technician"}</div>
+        <div className="topbar-role">{role === "admin" ? "Admin" : role === "customer" ? "Customer" : "Technician"}</div>
       </div>
     </header>
   );
@@ -532,11 +541,14 @@ function App() {
     }
 
     const role = response.user.role.toLowerCase();
-    if (role !== "customer" && role !== "technician") {
-      throw new Error(`This account role (${response.user.role}) does not have a frontend page yet.`);
+    if (role !== "customer" && role !== "technician" && role !== "admin") {
+      throw new Error(`This account role (${response.user.role}) is not supported by the frontend.`);
     }
     if (role !== expectedRole) {
       throw new Error(`This account is registered as a ${role}. Choose ${role} above and try again.`);
+    }
+    if (role === "admin" && typeof response.user.has_to_change_pass !== "boolean") {
+      throw new Error("The admin login response must include the has_to_change_pass flag.");
     }
 
     setTickets([]);
@@ -544,8 +556,9 @@ function App() {
       user: response.user,
       token: response.token,
       role,
+      mustChangePassword: role === "admin" && response.user.has_to_change_pass === true,
     });
-    setActive("Overview");
+    setActive(role === "admin" ? "Technicians" : "Overview");
   }
 
   async function handleRegister(details: { email: string; password: string; first_name: string; last_name: string }) {
@@ -571,6 +584,22 @@ function App() {
     setModalOpen(false);
   }
 
+  async function handleChangeAdminPassword(newPassword: string) {
+    if (!session || session.role !== "admin" || !session.mustChangePassword) {
+      throw new Error("This admin session is not waiting for a password change.");
+    }
+
+    await apiRequest("/api/auth/change-password", {
+      method: "POST",
+      token: session.token,
+      body: { new_password: newPassword },
+    });
+
+    setSession((current) => current
+      ? { ...current, mustChangePassword: false }
+      : current);
+  }
+
   function logout() {
     setSession(null);
     setTickets([]);
@@ -579,6 +608,14 @@ function App() {
   }
 
   if (!session) return <Login onLogin={handleLogin} onRegister={handleRegister} />;
+  if (session.role === "admin" && session.mustChangePassword) {
+    return (
+      <AdminPasswordChange
+        onChangePassword={handleChangeAdminPassword}
+        onLogout={logout}
+      />
+    );
+  }
 
   return (
     <div className="app-shell">
@@ -591,7 +628,9 @@ function App() {
         <Header title={active} role={session.role} onMenu={() => setMobileNav(true)} />
         {session.role === "customer"
           ? <CustomerDashboard tickets={tickets} name={getDisplayName(session.user.email)} isLoading={ticketsLoading} error={ticketsError} onRetry={() => setTicketsReload((reload) => reload + 1)} onCreate={() => setModalOpen(true)} onSelect={setSelectedCustomerTicket} />
-          : <TechnicianDashboard email={session.user.email} />}
+          : session.role === "technician"
+            ? <TechnicianDashboard email={session.user.email} />
+            : <AdminDashboard token={session.token} email={session.user.email} />}
       </main>
       {modalOpen && <NewTicketModal onClose={() => setModalOpen(false)} onCreate={handleCreateTicket} />}
       {selectedCustomerTicket && <TicketDetailModal ticket={selectedCustomerTicket} onClose={() => setSelectedCustomerTicket(null)} />}
