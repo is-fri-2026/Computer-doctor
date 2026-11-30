@@ -15,7 +15,7 @@ VALUES
 ),
 (
     'admin@test.com',
-    '$argon2id$v=19$m=65536,t=3,p=4$hMXTHZS756fiMj6T0o9L4Q$X5heGFUv+qcN3PUVttbPqkvtVEZZTOc52PdM03Q1jTo', //geslo : test
+    '$argon2id$v=19$m=65536,t=3,p=4$hMXTHZS756fiMj6T0o9L4Q$X5heGFUv+qcN3PUVttbPqkvtVEZZTOc52PdM03Q1jTo',
     'admin'
 );
 
