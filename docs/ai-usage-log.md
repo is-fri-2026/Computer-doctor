@@ -18,4 +18,5 @@ The rules are in `AI-POLICY.md` in the course materials repository.
 ## Lessons learned
 - Logically seperating router, controllers, services and middleware makes the backend easier to maintain
 - JWT authentication allows the backend user to identify without login sessions
+- learned how to write automated API tests using Supertest, configure GitHub actions, execute database migrations and seed data in CI
 
