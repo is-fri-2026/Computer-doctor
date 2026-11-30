@@ -49,7 +49,7 @@ describe("API tests", () => {
             .post("/api/auth/login")
             .send({
                 email: "test@example.com",
-                password: "TestPassword123"
+                password: "test"
             });
 
         const token = loginResponse.body.token;
@@ -65,7 +65,7 @@ describe("API tests", () => {
             .post("/api/auth/login")
             .send({
                 email: "test@example.com",
-                password: "TestPassword123"
+                password: "test"
             });
 
         const token = loginResponse.body.token;
