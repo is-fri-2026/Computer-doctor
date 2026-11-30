@@ -57,11 +57,11 @@ jobs:
 
       - name: Run database migration
         run: |
-          mariadb -h 127.0.0.1 -u root -proot computer_doctor < database/migrations/001_initial_schema.sql
+          mariadb --skip-ssl -h 127.0.0.1 -u root -proot computer_doctor < database/migrations/001_initial_schema.sql
 
       - name: Insert test data
         run: |
-          mariadb -h 127.0.0.1 -u root -proot computer_doctor < database/seed.sql
+          mariadb --skip-ssl -h 127.0.0.1 -u root -proot computer_doctor < database/seed.sql
 
       - name: Run backend tests
         run: npm test
