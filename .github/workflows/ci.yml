@@ -1,3 +1,4 @@
+
 name: CI
 
 on:
@@ -6,10 +7,80 @@ on:
     branches: [main]
 
 jobs:
-  build-and-test:
+  backend-test:
     runs-on: ubuntu-latest
+
+    services:
+      mariadb:
+        image: mariadb:10.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: computer_doctor
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    defaults:
+      run:
+        working-directory: src/backend
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_USER: root
+      DB_PASSWORD: root
+      DB_NAME: computer_doctor
+      DB_PORT: 3306
+      JWT_SECRET: ci-test-secret
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install MariaDB client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mariadb-client
+
+      - name: Run database migration
+        run: |
+          mariadb -h 127.0.0.1 -u root -proot computer_doctor < database/migrations/001_initial_schema.sql
+
+      - name: Insert test data
+        run: |
+          mariadb -h 127.0.0.1 -u root -proot computer_doctor < database/seed.sql
+
+      - name: Run backend tests
+        run: npm test
+
+  openapi-lint:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Lint OpenAPI spec
+        run: npx --yes @redocly/cli@2.85.0 lint docs/api/openapi.yaml
+
 
       # Week 1: add your own check here (see challenge C4).
 
