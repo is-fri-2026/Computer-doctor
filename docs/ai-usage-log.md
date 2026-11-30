@@ -13,10 +13,12 @@ The rules are in `AI-POLICY.md` in the course materials repository.
 | 2026-11-28 | @KirilOMG1 | GitHub Copilot | Add local database setup matching the existing registration and ticket SQL queries. | Kept after checking table and column names against the backend services. |
 | 2026-11-29 | @KirilOMG1 | GitHub Copilot | I used Copilot to connect the React login, registration and ticket pages to the backend API. I checked the API fields and tested registration, login and creating a ticket locally. | Kept the changes after confirming the ticket was still there after refreshing the page. |
 | 2026-11-30 | @BigBosko | GPT-6 | Assistance writing  backend tests with Supertest, configuring Github Actions CI and troubleshooting CI errors | Implemented 6 backend tests, configured automated CI checks, fixed MariaDB SSL connection issues. All tests and CI checks passed | 
+| 2026-11-30 | @BigBosko | GPT-6 | Assistance configuring Docker for the backend and MariaDB, creating Dockerfile and Docker compose. | Kept, because successfully the docker images and started the backend and MariaDB containers. Verified that the app works correctly inside the containers |
 
 
 ## Lessons learned
 - Logically seperating router, controllers, services and middleware makes the backend easier to maintain
 - JWT authentication allows the backend user to identify without login sessions
 - learned how to write automated API tests using Supertest, configure GitHub actions, execute database migrations and seed data in CI
+- Learned how to create Docker images using Dockerfiles, manage multiple containers with Docker Compose, configure communication between containers and run and test the backend inside a containerized environment.
 
