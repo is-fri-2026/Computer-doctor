@@ -30,7 +30,7 @@
 2. From the repository root, create the application database:
    ```bash mariadb -u root -p -e "CREATE DATABASE IF NOT EXISTS computer_doctor;" ```
 
-4. From the repository root, create the application database and tables, then insert the seed data:
+3. From the repository root, create the application database and tables, then insert the seed data:
 
    ```bash
    mariadb -u root -p computer_doctor < src/backend/database/migrations/001_initial_schema.sql
@@ -40,8 +40,7 @@
    Enter the database administrator password when prompted. If your local MariaDB
    administrator uses socket authentication, use `sudo mariadb computer_doctor < ...`
    instead (replace `...` with each SQL file path above).
-   
-6. In the MariaDB prompt, create a local application user and grant access:
+4. In the MariaDB prompt, create a local application user and grant access:
 
    ```sql
    CREATE USER IF NOT EXISTS 'computer_doctor'@'localhost' IDENTIFIED BY 'choose-a-local-password';
@@ -52,11 +51,11 @@
    Choose a password for local development and use that same value in the backend
    `.env` file. Do not commit the `.env` file.
    
-8. Copy `.env.example` to `.env` in this directory. Set `DB_PASSWORD` to the password
+5. Copy `.env.example` to `.env` in this directory. Set `DB_PASSWORD` to the password
    chosen above, and set `JWT_SECRET` to a random value, for example the output of
    `openssl rand -hex 32`.
    
-10. From `src/backend`, install dependencies and start the API:
+6. From `src/backend`, install dependencies and start the API:
 
    ```bash
    npm install
