@@ -1,15 +1,16 @@
 # Local backend setup
 
 1. Start MariaDB or MySQL.
-2. From the repository root, create the application database and tables:
+2. From the repository root, create the application database and tables, then insert the seed data:
 
    ```bash
-   mariadb -u root -p < src/backend/database/schema.sql
+   mariadb -u root -p computer_doctor < src/backend/database/migrations/001_initial_schema.sql
+   mariadb -u root -p computer_doctor < src/backend/database/seed.sql
    ```
 
    Enter the database administrator password when prompted. If your local MariaDB
-   administrator uses socket authentication, use `sudo mariadb < src/backend/database/schema.sql`
-   instead.
+   administrator uses socket authentication, use `sudo mariadb computer_doctor < ...`
+   instead (replace `...` with each SQL file path above).
 3. In the MariaDB prompt, create a local application user and grant access:
 
    ```sql
@@ -30,5 +31,5 @@
    npm run dev
    ```
 
-The schema creates the columns used by registration, login and customer ticket APIs.
-The SQL uses `IF NOT EXISTS`, so rerunning it does not drop existing tables or data.
+The migration creates the tables used by the backend, and `seed.sql` inserts the
+local seed data.
