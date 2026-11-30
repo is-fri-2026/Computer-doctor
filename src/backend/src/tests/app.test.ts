@@ -48,7 +48,7 @@ describe("API tests", () => {
         const loginResponse = await request(app)
             .post("/api/auth/login")
             .send({
-                email: "test@example.com",
+                email: "customer@test.com",
                 password: "test"
             });
 
@@ -64,7 +64,7 @@ describe("API tests", () => {
         const loginResponse = await request(app)
             .post("/api/auth/login")
             .send({
-                email: "test@example.com",
+                email: "customer@test.com",
                 password: "test"
             });
 
