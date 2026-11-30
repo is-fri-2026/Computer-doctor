@@ -62,7 +62,7 @@ Passwords - hashed
 ```bash
 # Frontend (from the repository root)
 npm install
-cp .env.example .env.local
+cp .env.example src/frontend/.env.local
 npm run dev
 ```
 
@@ -72,10 +72,17 @@ second terminal, follow [src/backend/README.md](src/backend/README.md).
 For local development, `VITE_API_BASE_URL` defaults to `http://localhost:3000`.
 The API's database and JWT settings must be configured in `src/backend`.
 
-Registration and login use the API, and customer tickets load from the authenticated user's 
-ticket endpoint. New tickets are also submittedto the API. Technician sign-in works, but the
-backend does not yet expose an assigned-ticket endpoint, so that page explains the missing 
-integration instead of showing sample tickets.
+The React application lives in `src/frontend`; Vite serves it from there and builds to
+the repository-level `dist` directory used by GitHub Pages.
+
+Registration and login use the API, and customer tickets load from the authenticated user's
+ticket endpoint. New tickets are also submitted to the API. Technician sign-in works, but
+the backend does not yet expose an assigned-ticket endpoint, so that page explains the
+missing integration instead of showing sample tickets.
+
+The admin screens expect the routes described in
+[docs/api/admin-frontend-contract.md](docs/api/admin-frontend-contract.md). Those backend
+routes are not implemented yet.
 
 The GitHub Pages build reads `VITE_API_BASE_URL` from the repository Actions variable of
 the same name. Set it to the deployed API URL under **Settings → Secrets and variables →
@@ -148,6 +155,7 @@ TODO
 | [docs/data-model.md](docs/data-model.md) | ER diagram |
 | [docs/architecture.md](docs/architecture.md) | Components and deployment |
 | [docs/api/openapi.yaml](docs/api/openapi.yaml) | REST API contract |
+| [docs/api/admin-frontend-contract.md](docs/api/admin-frontend-contract.md) | Admin UI API contract pending backend implementation |
 | [docs/agent.md](docs/agent.md) | Agent tools and guardrails |
 | [docs/decisions/](docs/decisions/) | Architecture decision records |
 | [docs/ai-usage-log.md](docs/ai-usage-log.md) | How we used AI tools |

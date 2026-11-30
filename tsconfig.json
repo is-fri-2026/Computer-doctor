@@ -16,6 +16,6 @@
     "noEmit": true,
     "jsx": "react-jsx"
   },
-  "include": ["src/main.tsx", "src/api.ts", "src/vite-env.d.ts"],
+  "include": ["src/frontend/main.tsx", "src/frontend/api.ts", "src/frontend/vite-env.d.ts"],
   "exclude": ["src/backend"]
 }

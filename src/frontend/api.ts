@@ -13,6 +13,7 @@ export type ApiUser = {
   user_id: number;
   email: string;
   role: string;
+  has_to_change_pass?: boolean;
 };
 
 export type LoginResponse = {
