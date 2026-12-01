@@ -1,6 +1,7 @@
 
 import type { Request, Response } from "express";
-import { registerCustomer, loginUser } from "../services/authService.js";
+import type { AuthRequest } from "../middleware/authMiddleware.js";
+import { changeAdminPassword, registerCustomer, loginUser } from "../services/authService.js";
 
 export async function register(req: Request, res: Response) {
     try {
@@ -95,7 +96,8 @@ export async function login(req: Request, res: Response) {
             user: {
                 user_id: result.user_id,
                 email: result.email,
-                role: result.role
+                role: result.role,
+                has_to_change_pass: result.has_to_change_pass
             },
             token: result.token
         });
@@ -105,6 +107,34 @@ export async function login(req: Request, res: Response) {
 
         return res.status(500).json({
             message: "Internal server error."
+        });
+    }
+}
+
+export async function changePassword(req: AuthRequest, res: Response) {
+    const { new_password: newPassword } = req.body;
+
+    if (typeof newPassword !== "string" || newPassword.length < 8) {
+        return res.status(400).json({
+            message: "Password must be at least 8 characters."
+        });
+    }
+
+    try {
+        const updated = await changeAdminPassword(req.user!.user_id, newPassword);
+        if (!updated) {
+            return res.status(404).json({
+                message: "Administrator account not found."
+            });
+        }
+
+        return res.status(200).json({
+            message: "Password updated."
+        });
+    } catch (error) {
+        console.error("Password change error:", error);
+        return res.status(500).json({
+            message: "Failed to update password."
         });
     }
 }

@@ -13,7 +13,8 @@ services:
     volumes:
       - db_data:/var/lib/mysql
       - ./src/backend/database/migrations/001_initial_schema.sql:/docker-entrypoint-initdb.d/001_initial_schema.sql:ro
-      - ./src/backend/database/seed.sql:/docker-entrypoint-initdb.d/002_seed.sql:ro
+      - ./src/backend/database/migrations/002_admin_password_flag.sql:/docker-entrypoint-initdb.d/002_admin_password_flag.sql:ro
+      - ./src/backend/database/seed.sql:/docker-entrypoint-initdb.d/003_seed.sql:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s

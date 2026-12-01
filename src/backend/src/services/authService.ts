@@ -114,7 +114,7 @@ export async function registerTechnician(data: RegisterTechnician) {
 export async function loginUser(email: string, password: string) {
     // Find user by email
     const [rows] = await db.execute(
-        `SELECT user_id, email, password_hash, role
+        `SELECT user_id, email, password_hash, role, has_to_change_pass
          FROM users
          WHERE email = ?`,
         [email]
@@ -125,6 +125,7 @@ export async function loginUser(email: string, password: string) {
         email: string;
         password_hash: string;
         role: string;
+        has_to_change_pass: number | boolean;
     }[];
 
     if (users.length === 0) {
@@ -150,8 +151,21 @@ export async function loginUser(email: string, password: string) {
         user_id: user.user_id,
         email: user.email,
         role: user.role,
+        has_to_change_pass: Boolean(user.has_to_change_pass),
         token
     };
+}
+
+export async function changeAdminPassword(userId: number, newPassword: string) {
+    const passwordHash = await argon2.hash(newPassword);
+    const [result] = await db.execute<ResultSetHeader>(
+        `UPDATE users
+         SET password_hash = ?, has_to_change_pass = FALSE
+         WHERE user_id = ? AND role = 'admin'`,
+        [passwordHash, userId]
+    );
+
+    return result.affectedRows > 0;
 }
 
 

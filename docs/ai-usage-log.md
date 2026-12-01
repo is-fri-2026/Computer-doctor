@@ -17,6 +17,7 @@ The rules are in `AI-POLICY.md` in the course materials repository.
 | 2026-11-30 | @BigBosko | GPT-6 | Assistance configuring Docker for the backend and MariaDB, creating Dockerfile and Docker compose. | Kept, because successfully the docker images and started the backend and MariaDB containers. Verified that the app works correctly inside the containers |
 | 2026-11-30 | @BigBosko | GPT-6 | Assistance writing API functionality for admin creating Technician accounts, assigning tickets and managing ticket status  | Kept |
 | 2026-11-30 | @KirilOMG1 | GitHub Copilot | Update the customer ticket screen to match the current Pending and Assigned API statuses. | Kept after checking both status values, filtering, and the ticket progress display with mocked API responses. |
+| 2026-12-01 | @KirilOMG1 | GitHub Copilot | Connect the technician dashboard to ticket APIs and implement the admin first-login password change flow. | Kept after adding authenticated API calls, the password-change migration and endpoint, and verifying frontend build, backend integration tests, and OpenAPI lint. |
 
 
 ## Lessons learned
