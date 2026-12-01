@@ -21,7 +21,7 @@ import { apiRequest, type ApiTicket, type ApiUser, type LoginResponse } from "./
 import "./styles.css";
 
 type Role = "customer" | "technician" | "admin";
-type Status = "Pending" | "Assigned";
+type Status = "Pending" | "Assigned" | "In Progress" | "Waiting for Parts" | "Completed";
 
 type RepairTicket = {
   id: string;
@@ -47,17 +47,25 @@ function getDisplayName(email: string): string {
 
 function mapStatus(status: string): Status {
   const normalized = status.trim().toLowerCase().replace(/[_-]+/g, " ");
-  if (normalized === "pending") return "Pending";
-  if (normalized === "assigned") return "Assigned";
-  throw new Error(`The API returned an unsupported ticket status: ${status}`);
+  const statuses: Record<string, Status> = {
+    pending: "Pending",
+    assigned: "Assigned",
+    "in progress": "In Progress",
+    "waiting for parts": "Waiting for Parts",
+    completed: "Completed",
+  };
+  const mappedStatus = statuses[normalized];
+  if (!mappedStatus) throw new Error(`The API returned an unsupported ticket status: ${status}`);
+  return mappedStatus;
 }
 
-function mapTicket(ticket: ApiTicket | null | undefined, customer: string): RepairTicket {
+function mapTicket(ticket: ApiTicket | null | undefined, customer: string, fallbackStatus?: string): RepairTicket {
+  const status = ticket?.status ?? fallbackStatus;
   if (
     !ticket ||
     !Number.isInteger(ticket.ticket_id) ||
     typeof ticket.description !== "string" ||
-    typeof ticket.status !== "string"
+    typeof status !== "string"
   ) {
     throw new Error("The API returned a ticket in an unexpected format.");
   }
@@ -69,7 +77,7 @@ function mapTicket(ticket: ApiTicket | null | undefined, customer: string): Repa
     id: `CD-${ticket.ticket_id}`,
     device: parsedDescription?.[1] ?? "Computer",
     problem: parsedDescription?.[2] ?? ticket.description,
-    status: mapStatus(ticket.status),
+    status: mapStatus(status),
     date: date && !Number.isNaN(date.getTime())
       ? date.toLocaleDateString(undefined, { day: "numeric", month: "short" })
       : "Date unavailable",
@@ -80,6 +88,9 @@ function mapTicket(ticket: ApiTicket | null | undefined, customer: string): Repa
 const statusClass: Record<Status, string> = {
   Pending: "status-blue",
   Assigned: "status-orange",
+  "In Progress": "status-purple",
+  "Waiting for Parts": "status-orange",
+  Completed: "status-green",
 };
 
 function Brand() {
@@ -321,7 +332,7 @@ function CustomerDashboard({ tickets, name, isLoading, error, onRetry, onCreate,
         </article>
         <article className="summary-card">
           <div className="summary-icon orange"><Wrench size={19} /></div>
-          <div><span>Assigned</span><strong>{tickets.filter((ticket) => ticket.status === "Assigned").length}</strong></div>
+          <div><span>Active</span><strong>{tickets.filter((ticket) => ticket.status !== "Pending" && ticket.status !== "Completed").length}</strong></div>
         </article>
       </section>
 
@@ -335,8 +346,9 @@ function CustomerDashboard({ tickets, name, isLoading, error, onRetry, onCreate,
             <span className="sr-only">Filter tickets</span>
             <select value={filter} onChange={(event) => setFilter(event.target.value)}>
               <option>All tickets</option>
-              <option>Pending</option>
-              <option>Assigned</option>
+              {(["Pending", "Assigned", "In Progress", "Waiting for Parts", "Completed"] as Status[]).map((status) => (
+                <option key={status}>{status}</option>
+              ))}
             </select>
             <ChevronDown size={15} />
           </label>
@@ -368,7 +380,94 @@ function CustomerDashboard({ tickets, name, isLoading, error, onRetry, onCreate,
   );
 }
 
-function TechnicianDashboard({ email }: { email: string }) {
+const technicianStatusOptions: Partial<Record<Status, Status[]>> = {
+  Assigned: ["In Progress", "Waiting for Parts"],
+  "In Progress": ["Waiting for Parts", "Completed"],
+  "Waiting for Parts": ["In Progress"],
+};
+
+function TechnicianDashboard({ email, token }: { email: string; token: string }) {
+  const [availableTickets, setAvailableTickets] = useState<RepairTicket[]>([]);
+  const [assignedTickets, setAssignedTickets] = useState<RepairTicket[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busyTicketId, setBusyTicketId] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setIsLoading(true);
+    setError("");
+
+    Promise.all([
+      apiRequest<{ tickets: ApiTicket[] }>("/api/technician/available-tickets", {
+        token,
+        signal: controller.signal,
+      }),
+      apiRequest<{ tickets: ApiTicket[] }>("/api/technician/tickets", {
+        token,
+        signal: controller.signal,
+      }),
+    ])
+      .then(([available, assigned]) => {
+        if (!Array.isArray(available.tickets) || !Array.isArray(assigned.tickets)) {
+          throw new Error("The API returned an unexpected technician ticket list.");
+        }
+        setAvailableTickets(available.tickets.map((ticket) => mapTicket(ticket, "Customer", "pending")));
+        setAssignedTickets(assigned.tickets.map((ticket) => {
+          const customerName = [ticket.customer_first_name, ticket.customer_last_name].filter(Boolean).join(" ");
+          return mapTicket(ticket, customerName || "Customer");
+        }));
+      })
+      .catch((loadError: unknown) => {
+        if (loadError instanceof DOMException && loadError.name === "AbortError") return;
+        setError(loadError instanceof Error ? loadError.message : "Could not load technician tickets.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [token, reload]);
+
+  async function claimTicket(ticket: RepairTicket) {
+    setBusyTicketId(ticket.id);
+    setError("");
+    setNotice("");
+    try {
+      await apiRequest(`/api/technician/tickets/${ticket.id.slice(3)}/claim`, {
+        method: "PATCH",
+        token,
+      });
+      setNotice(`${ticket.id} has been added to your assigned repairs.`);
+      setReload((current) => current + 1);
+    } catch (actionError) {
+      setError(actionError instanceof Error ? actionError.message : "The ticket could not be claimed.");
+    } finally {
+      setBusyTicketId(null);
+    }
+  }
+
+  async function updateStatus(ticket: RepairTicket, nextStatus: Status) {
+    setBusyTicketId(ticket.id);
+    setError("");
+    setNotice("");
+    try {
+      await apiRequest(`/api/technician/tickets/${ticket.id.slice(3)}/status`, {
+        method: "PATCH",
+        token,
+        body: { status: nextStatus.toLowerCase().replace(/ /g, "_") },
+      });
+      setNotice(`${ticket.id} is now ${nextStatus.toLowerCase()}.`);
+      setReload((current) => current + 1);
+    } catch (actionError) {
+      setError(actionError instanceof Error ? actionError.message : "The ticket status could not be updated.");
+    } finally {
+      setBusyTicketId(null);
+    }
+  }
+
   return (
     <div className="dashboard technician-dashboard">
       <section className="welcome-row">
@@ -377,12 +476,77 @@ function TechnicianDashboard({ email }: { email: string }) {
           <h1>Welcome, {getDisplayName(email)}</h1>
         </div>
       </section>
-      <section className="backend-notice" role="status">
-        <Wrench size={20} />
-        <div>
-          <strong>Your account is connected.</strong>
-          <p>The current API supports customer tickets, but does not yet provide a technician assigned-ticket endpoint. Once that route is added, this page can show real assignments.</p>
+      <section className="tech-overview">
+        <article className="metric-card"><span>Available tickets</span><strong>{availableTickets.length}</strong><small>Waiting to be claimed</small></article>
+        <article className="metric-card"><span>Assigned to you</span><strong>{assignedTickets.length}</strong><small>Your current repair queue</small></article>
+        <article className="metric-card"><span>Completed</span><strong>{assignedTickets.filter((ticket) => ticket.status === "Completed").length}</strong><small>Finished repairs</small></article>
+      </section>
+
+      {error && <div className="api-error" role="alert"><span>{error}</span><button type="button" className="text-button" onClick={() => setReload((current) => current + 1)}>Try again</button></div>}
+      {notice && <p className="admin-success technician-notice" role="status">{notice}</p>}
+
+      <section className="content-card technician-ticket-card">
+        <div className="card-header">
+          <div><p className="eyebrow">New work</p><h3>Available tickets</h3></div>
+          <span className="worklist-count">{availableTickets.length}</span>
         </div>
+        {isLoading ? <div className="ticket-empty">Loading available tickets…</div>
+          : availableTickets.length === 0 ? <div className="ticket-empty">There are no unassigned tickets right now.</div>
+            : <div className="ticket-list">
+              {availableTickets.map((ticket) => (
+                <article className="ticket-row technician-ticket-row" key={ticket.id}>
+                  <div className="device-icon"><Laptop size={21} /></div>
+                  <div className="ticket-main">
+                    <div className="ticket-title"><strong>{ticket.device}</strong><span>{ticket.id}</span></div>
+                    <p>{ticket.problem}</p>
+                  </div>
+                  <time>{ticket.date}</time>
+                  <button className="primary-button" disabled={busyTicketId === ticket.id} onClick={() => void claimTicket(ticket)}>
+                    {busyTicketId === ticket.id ? "Claiming…" : "Claim"}
+                  </button>
+                </article>
+              ))}
+            </div>}
+      </section>
+
+      <section className="content-card technician-ticket-card">
+        <div className="card-header">
+          <div><p className="eyebrow">Your repair desk</p><h3>Assigned tickets</h3></div>
+          <span className="worklist-count">{assignedTickets.length}</span>
+        </div>
+        {isLoading ? <div className="ticket-empty">Loading your assigned tickets…</div>
+          : assignedTickets.length === 0 ? <div className="ticket-empty">Claim an available ticket to start a repair.</div>
+            : <div className="ticket-list">
+              {assignedTickets.map((ticket) => {
+                const nextStatuses = technicianStatusOptions[ticket.status] ?? [];
+                return (
+                  <article className="ticket-row technician-ticket-row" key={ticket.id}>
+                    <div className="device-icon"><Laptop size={21} /></div>
+                    <div className="ticket-main">
+                      <div className="ticket-title"><strong>{ticket.device}</strong><span>{ticket.id}</span></div>
+                      <p>{ticket.customer} · {ticket.problem}</p>
+                    </div>
+                    <StatusPill status={ticket.status} />
+                    {nextStatuses.length > 0 ? (
+                      <label className="technician-status-control">
+                        <span className="sr-only">Update status for {ticket.id}</span>
+                        <select
+                          value=""
+                          disabled={busyTicketId === ticket.id}
+                          onChange={(event) => {
+                            const nextStatus = nextStatuses.find((status) => status === event.target.value);
+                            if (nextStatus) void updateStatus(ticket, nextStatus);
+                          }}
+                        >
+                          <option value="" disabled>Update status</option>
+                          {nextStatuses.map((status) => <option key={status} value={status}>{status}</option>)}
+                        </select>
+                      </label>
+                    ) : <span className="technician-complete-label">Complete</span>}
+                  </article>
+                );
+              })}
+            </div>}
       </section>
     </div>
   );
@@ -433,7 +597,7 @@ function NewTicketModal({ onClose, onCreate }: { onClose: () => void; onCreate: 
 }
 
 function TicketDetailModal({ ticket, onClose }: { ticket: RepairTicket; onClose: () => void }) {
-  const stages: Status[] = ["Pending", "Assigned"];
+  const stages: Status[] = ["Pending", "Assigned", "In Progress", "Waiting for Parts", "Completed"];
   const currentIndex = stages.indexOf(ticket.status);
 
   return (
@@ -621,7 +785,7 @@ function App() {
         {session.role === "customer"
           ? <CustomerDashboard tickets={tickets} name={getDisplayName(session.user.email)} isLoading={ticketsLoading} error={ticketsError} onRetry={() => setTicketsReload((reload) => reload + 1)} onCreate={() => setModalOpen(true)} onSelect={setSelectedCustomerTicket} />
           : session.role === "technician"
-            ? <TechnicianDashboard email={session.user.email} />
+            ? <TechnicianDashboard email={session.user.email} token={session.token} />
             : <AdminDashboard token={session.token} email={session.user.email} />}
       </main>
       {modalOpen && <NewTicketModal onClose={() => setModalOpen(false)} onCreate={handleCreateTicket} />}

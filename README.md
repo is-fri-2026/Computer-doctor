@@ -81,9 +81,9 @@ ticket endpoint. New tickets are also submitted to the API. Technicians can view
 tickets, claim one, and update its status through the technician API.
 
 Admin sign-in is separate from the customer/technician login at `/Computer-doctor/admin/`.
-The admin API can create technician accounts. The default admin's first-login password
-change flow depends on the backend returning `has_to_change_pass` from login and implementing
-`POST /api/auth/change-password`; see [docs/api/admin-frontend-contract.md](docs/api/admin-frontend-contract.md).
+The admin API can create technician accounts after the administrator changes the initial
+password. Login returns `has_to_change_pass`, and `POST /api/auth/change-password` updates
+the password; see [docs/api/admin-frontend-contract.md](docs/api/admin-frontend-contract.md).
 
 The GitHub Pages build reads `VITE_API_BASE_URL` from the repository Actions variable of
 the same name. Set it to the deployed API URL under **Settings → Secrets and variables →
