@@ -94,11 +94,13 @@ function Brand() {
 function Login({
   onLogin,
   onRegister,
+  adminPortal,
 }: {
   onLogin: (email: string, password: string, expectedRole: Role) => Promise<void>;
   onRegister: (details: { email: string; password: string; first_name: string; last_name: string }) => Promise<void>;
+  adminPortal: boolean;
 }) {
-  const [role, setRole] = useState<Role>("customer");
+  const [role, setRole] = useState<Role>(adminPortal ? "admin" : "customer");
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -155,15 +157,16 @@ function Login({
       <section className="login-form-panel">
         <form className="login-card" onSubmit={submit}>
           <div className="login-heading">
-            <p className="eyebrow">{mode === "login" ? "Welcome back" : "Join the repair desk"}</p>
+            <p className="eyebrow">{mode === "login" ? adminPortal ? "Administrator access" : "Welcome back" : "Join the repair desk"}</p>
             <h2>{mode === "login" ? "Sign in" : "Create account"}</h2>
           </div>
 
-          {mode === "login" ? (
+          {mode === "login" && adminPortal ? (
+            <p className="register-note">This sign-in is for shop administrators.</p>
+          ) : mode === "login" ? (
             <div className="role-switch" aria-label="Choose account type">
               <button type="button" className={role === "customer" ? "active" : ""} onClick={() => setRole("customer")}>Customer</button>
               <button type="button" className={role === "technician" ? "active" : ""} onClick={() => setRole("technician")}>Technician</button>
-              <button type="button" className={role === "admin" ? "active" : ""} onClick={() => setRole("admin")}>Admin</button>
             </div>
           ) : (
             <p className="register-note">Customer accounts are created here. Technician accounts are set up by the shop.</p>
@@ -197,7 +200,7 @@ function Login({
             {isSubmitting ? "Please wait..." : mode === "login" ? "Sign in" : "Create account"}
           </button>
           {mode === "login" && <button className="text-button" type="button" onClick={() => setNotice("Password reset is not available yet. Contact the shop if you need help signing in.")}>Forgot password?</button>}
-          {(role === "customer" || mode === "register") && (
+          {!adminPortal && (role === "customer" || mode === "register") && (
             <p className="auth-switch">
               {mode === "login" ? "New here?" : "Already have an account?"}{" "}
               <button type="button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); setNotice(""); }}>
@@ -469,6 +472,7 @@ function TicketDetailModal({ ticket, onClose }: { ticket: RepairTicket; onClose:
 }
 
 function App() {
+  const adminPortal = window.location.pathname.replace(/\/+$/, "").endsWith("/admin");
   const [session, setSession] = useState<AuthSession | null>(null);
   const [active, setActive] = useState("Overview");
   const [tickets, setTickets] = useState<RepairTicket[]>([]);
@@ -595,7 +599,7 @@ function App() {
     setActive("Overview");
   }
 
-  if (!session) return <Login onLogin={handleLogin} onRegister={handleRegister} />;
+  if (!session) return <Login onLogin={handleLogin} onRegister={handleRegister} adminPortal={adminPortal} />;
   if (session.role === "admin" && session.mustChangePassword) {
     return (
       <AdminPasswordChange

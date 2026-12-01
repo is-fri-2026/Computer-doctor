@@ -16,6 +16,7 @@ A ticket based informatic system for computer related problems and repairs
 | Part | URL |
 |------|-----|
 | Web app | [Computer Doctor](https://is-fri-2026.github.io/Computer-doctor/) |
+| Admin sign-in | [Computer Doctor admin](https://is-fri-2026.github.io/Computer-doctor/admin/) |
 | API (+ docs) | Not deployed |
 | Health check | Not deployed |
 | Mobile app | Not deployed |
@@ -76,13 +77,13 @@ The React application lives in `src/frontend`; Vite serves it from there and bui
 the repository-level `dist` directory used by GitHub Pages.
 
 Registration and login use the API, and customer tickets load from the authenticated user's
-ticket endpoint. New tickets are also submitted to the API. Technician sign-in works, but
-the backend does not yet expose an assigned-ticket endpoint, so that page explains the
-missing integration instead of showing sample tickets.
+ticket endpoint. New tickets are also submitted to the API. Technicians can view available
+tickets, claim one, and update its status through the technician API.
 
-The admin screens expect the routes described in
-[docs/api/admin-frontend-contract.md](docs/api/admin-frontend-contract.md). Those backend
-routes are not implemented yet.
+Admin sign-in is separate from the customer/technician login at `/Computer-doctor/admin/`.
+The admin API can create technician accounts. The default admin's first-login password
+change flow depends on the backend returning `has_to_change_pass` from login and implementing
+`POST /api/auth/change-password`; see [docs/api/admin-frontend-contract.md](docs/api/admin-frontend-contract.md).
 
 The GitHub Pages build reads `VITE_API_BASE_URL` from the repository Actions variable of
 the same name. Set it to the deployed API URL under **Settings → Secrets and variables →
