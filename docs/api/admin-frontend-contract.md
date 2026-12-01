@@ -1,7 +1,9 @@
-# Admin frontend API contract
+# Admin frontend API notes
 
-The admin screens use these API shapes. They are a frontend integration contract;
-the backend routes still need to be implemented before admin actions will work.
+The admin portal is available at `/Computer-doctor/admin/` on GitHub Pages and
+`http://localhost:5173/Computer-doctor/admin/` in local Vite development. Admin login uses the existing login endpoint.
+The backend currently supports technician creation, but the first-login password
+flag and password-change endpoint described below still need backend implementation.
 
 ## Admin login
 
@@ -24,7 +26,7 @@ The frontend blocks access to the admin dashboard when this flag is `true`.
 
 ## Change the initial admin password
 
-`POST /api/auth/change-password` requires the logged-in admin's Bearer token and accepts:
+`POST /api/auth/change-password` should require the logged-in admin's Bearer token and accept:
 
 ```json
 {
@@ -45,25 +47,26 @@ the account from the token rather than accepting a user ID from the browser.
   "email": "technician@example.com",
   "password": "temporary-password",
   "first_name": "Taylor",
-  "last_name": "Reed"
+  "last_name": "Reed",
+  "phone": "040123456",
+  "hire_date": "2026-11-30"
 }
 ```
 
-The backend should create the `users` row with the `technician` role and the related
-`technicians` profile in one transaction, hashing the password. On success, return
-HTTP 201 with:
+The existing backend route is `POST /api/admin/technicians`. It requires an admin
+Bearer token and all six fields above. The backend creates the user and technician
+profile in one transaction, hashing the password. It returns HTTP 201 with:
 
 ```json
 {
+  "message": "Technician created successfully.",
   "technician": {
     "user_id": 2,
-    "email": "technician@example.com",
-    "first_name": "Taylor",
-    "last_name": "Reed"
+    "technician_id": 1,
+    "email": "technician@example.com"
   }
 }
 ```
 
-Expected errors are 400 for invalid input, 401 for a missing or invalid token, 403 for
-non-admin users, and 409 when the email already exists. The frontend shows the API's
-error message rather than treating a failed request as successful.
+The backend currently returns 400 for missing input, 401 for a missing or invalid token,
+403 for non-admin users, and 500 for other creation failures.

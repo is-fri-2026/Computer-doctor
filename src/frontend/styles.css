@@ -41,7 +41,7 @@ button { color: inherit; }
 .login-form-panel { display: grid; place-items: center; min-height: 100vh; padding: 40px; }
 .login-card { width: min(390px, 100%); display: flex; flex-direction: column; }
 .login-heading h2 { margin: 0 0 28px; font-family: "Manrope", sans-serif; font-size: 38px; letter-spacing: -1.8px; }
-.role-switch { display: grid; grid-template-columns: repeat(3, 1fr); margin-bottom: 26px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: #f6f4ef; }
+.role-switch { display: grid; grid-template-columns: repeat(2, 1fr); margin-bottom: 26px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: #f6f4ef; }
 .role-switch button { height: 40px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 700; }
 .role-switch button.active { background: white; color: var(--ink); box-shadow: 0 1px 5px rgba(31,39,47,.08); }
 .login-card label, .modal label { display: flex; flex-direction: column; gap: 8px; margin-bottom: 17px; color: #454d56; font-size: 12px; font-weight: 700; }
