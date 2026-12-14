@@ -115,7 +115,7 @@ export async function getAssignedTechnicianTickets(userId: number) {
 export async function updateAssignedTicketStatus(
     ticketId: number,
     userId: number,
-    newStatus: "assigned" | "waiting_for_parts" | "in_progress" | "completed"
+    newStatus: "pending" | "assigned" | "in_progress" | "completed" | "cancelled"
 ) {
     const connection = await db.getConnection();
 
@@ -143,10 +143,11 @@ export async function updateAssignedTicketStatus(
         const currentStatus = tickets[0].status;
 
         const validStatuses = [
-            "assigned",
-            "waiting_for_parts",
-            "in_progress",
-            "completed"
+			"pending",
+			"assigned", 
+			"in_progress", 
+			"completed", 
+			"cancelled"
         ];
 
         if (!validStatuses.includes(newStatus)) {

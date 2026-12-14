@@ -63,6 +63,8 @@ export default function LoginScreen() {
         value={password}
         onChangeText={setPassword}
         secureTextEntry
+        autoCapitalize="none"
+        autoCorrect={false}
       />
       <TouchableOpacity
         style={styles.button}

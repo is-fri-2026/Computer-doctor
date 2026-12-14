@@ -3,19 +3,20 @@ import { router, useFocusEffect } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { useCallback, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    FlatList,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 type TechnicianTicket = {
   ticket_id: number;
+  device_name?: string | null;
   description: string;
-  status: "assigned" | "in_progress" | "waiting_for_parts" | "completed";
+  status: "pending" | "assigned" | "in_progress" | "completed" | "cancelled";
   date_created: string;
   customer_first_name: string;
   customer_last_name: string;
@@ -24,11 +25,30 @@ type TechnicianTicket = {
 
 type AvailableTicket = {
   ticket_id: number;
+  device_name?: string | null;
   description: string;
   date_created: string;
   customer_first_name: string;
   customer_last_name: string;
   customer_city: string | null;
+};
+
+const STATUS_OPTIONS: {
+  value: TechnicianTicket["status"];
+  label: string;
+}[] = [
+  { value: "pending", label: "Pending" },
+  { value: "assigned", label: "Assigned" },
+  { value: "in_progress", label: "In Progress" },
+  { value: "completed", label: "Completed" },
+  { value: "cancelled", label: "Cancelled" },
+];
+
+const truncateText = (text: string, maxLength = 50) => {
+  if (!text) return "";
+  return text.length > maxLength
+    ? `${text.slice(0, maxLength).trim()}...`
+    : text;
 };
 
 export default function TechnicianHomeScreen() {
@@ -38,6 +58,10 @@ export default function TechnicianHomeScreen() {
     [],
   );
   const [loading, setLoading] = useState(true);
+  const [openMenuTicketId, setOpenMenuTicketId] = useState<number | null>(null);
+  const [pendingStatus, setPendingStatus] = useState<
+    Record<number, TechnicianTicket["status"]>
+  >({});
 
   const fetchTickets = async () => {
     try {
@@ -62,6 +86,7 @@ export default function TechnicianHomeScreen() {
       fetchTickets();
     }, []),
   );
+
   const handleClaim = async (ticketId: number) => {
     try {
       await api.patch(`/api/technician/tickets/${ticketId}/claim`);
@@ -84,6 +109,11 @@ export default function TechnicianHomeScreen() {
       await api.patch(`/api/technician/tickets/${ticketId}/status`, {
         status: nextStatus,
       });
+      setPendingStatus((prev) => {
+        const updated = { ...prev };
+        delete updated[ticketId];
+        return updated;
+      });
       fetchTickets();
     } catch (error: any) {
       Alert.alert(
@@ -98,6 +128,7 @@ export default function TechnicianHomeScreen() {
     await SecureStore.deleteItemAsync("auth_user");
     router.replace("/login");
   };
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -110,13 +141,21 @@ export default function TechnicianHomeScreen() {
       <View style={styles.tabs}>
         <TouchableOpacity
           style={[styles.tab, tab === "my" && styles.activeTab]}
-          onPress={() => setTab("my")}
+          onPress={() => {
+            setTab("my");
+            setOpenMenuTicketId(null);
+            fetchTickets();
+          }}
         >
           <Text style={styles.tabText}>My Jobs ({myTickets.length})</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.tab, tab === "available" && styles.activeTab]}
-          onPress={() => setTab("available")}
+          onPress={() => {
+            setTab("available");
+            setOpenMenuTicketId(null);
+            fetchTickets();
+          }}
         >
           <Text style={styles.tabText}>
             Available ({availableTickets.length})
@@ -133,73 +172,96 @@ export default function TechnicianHomeScreen() {
           ListEmptyComponent={
             <Text style={styles.muted}>No assigned jobs.</Text>
           }
-          renderItem={({ item }) => (
-            <View style={styles.card}>
-              <Text style={styles.muted}>
-                #{item.ticket_id} — {item.status}
-              </Text>
-              <Text style={styles.text}>{item.description}</Text>
-              <Text style={styles.muted}>
-                Customer: {item.customer_first_name} {item.customer_last_name}
-                {item.customer_phone ? ` (${item.customer_phone})` : ""}
-              </Text>
+          renderItem={({ item }) => {
+            const selectedStatus = pendingStatus[item.ticket_id] ?? item.status;
+            const hasUnconfirmedChange = selectedStatus !== item.status;
 
-              <View style={styles.actions}>
-                {item.status === "assigned" && (
-                  <TouchableOpacity
-                    style={styles.button}
-                    onPress={() =>
-                      handleStatusUpdate(item.ticket_id, "in_progress")
-                    }
-                  >
-                    <Text style={styles.buttonText}>Start Work</Text>
-                  </TouchableOpacity>
-                )}
+            return (
+              <TouchableOpacity
+                activeOpacity={0.85}
+                style={styles.card}
+                onPress={() => {
+                  // Placeholder for navigating to ticket/[id] later
+                  console.log("Open ticket:", item.ticket_id);
+                }}
+              >
+                <Text style={styles.cardHeader}>
+                  #{item.ticket_id} — {item.device_name || "Device"}
+                </Text>
+                <Text style={styles.text} numberOfLines={2}>
+                  {truncateText(item.description, 50)}
+                </Text>
 
-                {item.status === "in_progress" && (
-                  <>
+                <View style={styles.dropdownWrapper}>
+                  <View style={styles.statusActionRow}>
                     <TouchableOpacity
-                      style={styles.secondaryBtn}
+                      style={[styles.dropdownTrigger, { flex: 1 }]}
                       onPress={() =>
-                        handleStatusUpdate(item.ticket_id, "waiting_for_parts")
+                        setOpenMenuTicketId(
+                          openMenuTicketId === item.ticket_id
+                            ? null
+                            : item.ticket_id,
+                        )
                       }
                     >
-                      <Text style={styles.buttonText}>Waiting for Parts</Text>
+                      <Text style={styles.buttonText}>
+                        Status:{" "}
+                        {STATUS_OPTIONS.find((s) => s.value === selectedStatus)
+                          ?.label ?? selectedStatus}
+                      </Text>
+                      <Text style={styles.buttonText}>
+                        {openMenuTicketId === item.ticket_id ? "▲" : "▼"}
+                      </Text>
                     </TouchableOpacity>
-                    <TouchableOpacity
-                      style={styles.button}
-                      onPress={() =>
-                        handleStatusUpdate(item.ticket_id, "completed")
-                      }
-                    >
-                      <Text style={styles.buttonText}>Complete</Text>
-                    </TouchableOpacity>
-                  </>
-                )}
 
-                {item.status === "waiting_for_parts" && (
-                  <>
-                    <TouchableOpacity
-                      style={styles.secondaryBtn}
-                      onPress={() =>
-                        handleStatusUpdate(item.ticket_id, "in_progress")
-                      }
-                    >
-                      <Text style={styles.buttonText}>Resume Work</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={styles.button}
-                      onPress={() =>
-                        handleStatusUpdate(item.ticket_id, "completed")
-                      }
-                    >
-                      <Text style={styles.buttonText}>Complete</Text>
-                    </TouchableOpacity>
-                  </>
-                )}
-              </View>
-            </View>
-          )}
+                    {hasUnconfirmedChange && (
+                      <TouchableOpacity
+                        style={styles.confirmBtn}
+                        onPress={() =>
+                          handleStatusUpdate(item.ticket_id, selectedStatus)
+                        }
+                      >
+                        <Text style={styles.buttonText}>Potrdi</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+
+                  {openMenuTicketId === item.ticket_id && (
+                    <View style={styles.dropdownMenu}>
+                      {STATUS_OPTIONS.map((option) => {
+                        const isSelected = selectedStatus === option.value;
+                        return (
+                          <TouchableOpacity
+                            key={option.value}
+                            style={[
+                              styles.dropdownOption,
+                              isSelected && styles.dropdownOptionSelected,
+                            ]}
+                            onPress={() => {
+                              setOpenMenuTicketId(null);
+                              setPendingStatus((prev) => ({
+                                ...prev,
+                                [item.ticket_id]: option.value,
+                              }));
+                            }}
+                          >
+                            <Text
+                              style={[
+                                styles.dropdownOptionText,
+                                isSelected && styles.dropdownOptionTextSelected,
+                              ]}
+                            >
+                              {option.label} {isSelected ? "✓" : ""}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  )}
+                </View>
+              </TouchableOpacity>
+            );
+          }}
         />
       ) : (
         <FlatList
@@ -209,13 +271,20 @@ export default function TechnicianHomeScreen() {
             <Text style={styles.muted}>No available requests.</Text>
           }
           renderItem={({ item }) => (
-            <View style={styles.card}>
-              <Text style={styles.muted}>
-                #{item.ticket_id} — {item.customer_first_name}{" "}
-                {item.customer_last_name}
-                {item.customer_city ? ` (${item.customer_city})` : ""}
+            <TouchableOpacity
+              activeOpacity={0.85}
+              style={styles.card}
+              onPress={() => {
+                // Placeholder for navigating to ticket/[id] later
+                console.log("Open available ticket:", item.ticket_id);
+              }}
+            >
+              <Text style={styles.cardHeader}>
+                #{item.ticket_id} — {item.device_name || "Device"}
               </Text>
-              <Text style={styles.text}>{item.description}</Text>
+              <Text style={styles.text} numberOfLines={2}>
+                {truncateText(item.description, 50)}
+              </Text>
 
               <TouchableOpacity
                 style={[
@@ -226,7 +295,7 @@ export default function TechnicianHomeScreen() {
               >
                 <Text style={styles.buttonText}>Claim Repair</Text>
               </TouchableOpacity>
-            </View>
+            </TouchableOpacity>
           )}
         />
       )}
@@ -264,10 +333,60 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     marginBottom: 10,
   },
+  cardHeader: {
+    color: "#93c5fd",
+    fontSize: 14,
+    fontWeight: "bold",
+    marginBottom: 4,
+  },
   text: { color: "#fff", fontSize: 16, marginVertical: 4 },
   muted: { color: "#94a3b8", fontSize: 13 },
-  actions: { flexDirection: "row", gap: 8, marginTop: 10 },
   button: { backgroundColor: "#2563eb", padding: 10, borderRadius: 8 },
-  secondaryBtn: { backgroundColor: "#475569", padding: 10, borderRadius: 8 },
   buttonText: { color: "#fff", fontWeight: "bold", fontSize: 13 },
+  dropdownWrapper: { marginTop: 10 },
+  statusActionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  dropdownTrigger: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    backgroundColor: "#2563eb",
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+  },
+  confirmBtn: {
+    backgroundColor: "#16a34a",
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 8,
+  },
+  dropdownMenu: {
+    marginTop: 4,
+    backgroundColor: "#0f172a",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#334155",
+    overflow: "hidden",
+  },
+  dropdownOption: {
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#1e293b",
+  },
+  dropdownOptionSelected: {
+    backgroundColor: "#1d4ed8",
+  },
+  dropdownOptionText: {
+    color: "#e2e8f0",
+    fontSize: 14,
+  },
+  dropdownOptionTextSelected: {
+    color: "#fff",
+    fontWeight: "bold",
+  },
 });

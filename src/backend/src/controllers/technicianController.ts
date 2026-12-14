@@ -38,10 +38,11 @@ export async function updateTicketStatus(
         }
 
         const validStatuses = [
+			"pending",
             "assigned",
-            "waiting_for_parts",
             "in_progress",
-            "completed"
+            "completed",
+            "cancelled"
         ] as const;
 
         if (
