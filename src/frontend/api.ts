@@ -3,7 +3,7 @@ const API_BASE_URL = (
 ).replace(/\/+$/, "");
 
 type ApiRequestOptions = {
-  method?: "GET" | "POST";
+  method?: "GET" | "POST" | "PATCH";
   token?: string;
   body?: unknown;
   signal?: AbortSignal;
@@ -24,9 +24,13 @@ export type LoginResponse = {
 export type ApiTicket = {
   ticket_id: number;
   description: string;
-  status: string;
+  status?: string;
   date_created?: string | null;
   date_completed?: string | null;
+  customer_first_name?: string;
+  customer_last_name?: string;
+  customer_phone?: string | null;
+  customer_city?: string | null;
 };
 
 export async function apiRequest<T>(

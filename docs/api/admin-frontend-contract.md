@@ -1,12 +1,13 @@
-# Admin frontend API contract
+# Admin frontend API notes
 
-The admin screens use these API shapes. They are a frontend integration contract;
-the backend routes still need to be implemented before admin actions will work.
+The admin portal is available at `/Computer-doctor/admin/` on GitHub Pages and
+`http://localhost:5173/Computer-doctor/admin/` in local Vite development. Admin login uses the existing login endpoint.
+The backend returns the first-login flag and provides the password-change endpoint.
+Apply `002_admin_password_flag.sql` to existing databases before starting the updated API.
 
 ## Admin login
 
-`POST /api/auth/login` keeps the existing login request and response. For admin accounts,
-include the boolean `has_to_change_pass` on the returned `user` object:
+`POST /api/auth/login` returns the boolean `has_to_change_pass` on the `user` object:
 
 ```json
 {
@@ -20,7 +21,9 @@ include the boolean `has_to_change_pass` on the returned `user` object:
 }
 ```
 
-The frontend blocks access to the admin dashboard when this flag is `true`.
+When this flag is `true`, the frontend requires a password change before opening the
+dashboard. The API also blocks admin technician-creation requests until the password
+has been changed.
 
 ## Change the initial admin password
 
@@ -32,9 +35,9 @@ The frontend blocks access to the admin dashboard when this flag is `true`.
 }
 ```
 
-The backend should hash the password, set `has_to_change_pass` to `false`, and return a
-HTTP 200 JSON response such as `{"message":"Password updated."}`. The endpoint must derive
-the account from the token rather than accepting a user ID from the browser.
+The backend hashes the password, sets `has_to_change_pass` to `false`, and returns HTTP
+200 with `{"message":"Password updated."}`. The account is derived from the token rather
+than accepting a user ID from the browser.
 
 ## Add a technician
 
@@ -45,25 +48,27 @@ the account from the token rather than accepting a user ID from the browser.
   "email": "technician@example.com",
   "password": "temporary-password",
   "first_name": "Taylor",
-  "last_name": "Reed"
+  "last_name": "Reed",
+  "phone": "040123456",
+  "hire_date": "2026-11-30"
 }
 ```
 
-The backend should create the `users` row with the `technician` role and the related
-`technicians` profile in one transaction, hashing the password. On success, return
-HTTP 201 with:
+The existing backend route is `POST /api/admin/technicians`. It requires an admin
+Bearer token and all six fields above. The backend creates the user and technician
+profile in one transaction, hashing the password. It returns HTTP 201 with:
 
 ```json
 {
+  "message": "Technician created successfully.",
   "technician": {
     "user_id": 2,
-    "email": "technician@example.com",
-    "first_name": "Taylor",
-    "last_name": "Reed"
+    "technician_id": 1,
+    "email": "technician@example.com"
   }
 }
 ```
 
-Expected errors are 400 for invalid input, 401 for a missing or invalid token, 403 for
-non-admin users, and 409 when the email already exists. The frontend shows the API's
-error message rather than treating a failed request as successful.
+The endpoint returns 400 for missing input, 401 for a missing or invalid token, 403 for
+non-admin users or admins who have not changed their initial password, and 500 for other
+creation failures.

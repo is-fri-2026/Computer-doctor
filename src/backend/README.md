@@ -34,6 +34,7 @@
 
    ```bash
    mariadb -u root -p computer_doctor < src/backend/database/migrations/001_initial_schema.sql
+   mariadb -u root -p computer_doctor < src/backend/database/migrations/002_admin_password_flag.sql
    mariadb -u root -p computer_doctor < src/backend/database/seed.sql
    ```
 
@@ -63,4 +64,10 @@
    ```
 
 The migration creates the tables used by the backend, and `seed.sql` inserts the
-local seed data.
+local seed data. If the database was created before the admin password-change feature,
+apply `002_admin_password_flag.sql` once before starting the updated API. For an existing
+Docker database, run this from the repository root:
+
+```bash
+docker exec -i computer-doctor-db mariadb -u root -proot computer_doctor < src/backend/database/migrations/002_admin_password_flag.sql
+```

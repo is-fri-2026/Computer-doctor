@@ -9,8 +9,8 @@ async function createAdmin() {
         const passwordHash = await argon2.hash(password);
 
         await db.execute(
-            `INSERT INTO users (email, password_hash, role)
-             VALUES (?, ?, 'admin')`,
+            `INSERT INTO users (email, password_hash, role, has_to_change_pass)
+             VALUES (?, ?, 'admin', TRUE)`,
             [email, passwordHash]
         );
 

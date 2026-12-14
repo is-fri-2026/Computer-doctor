@@ -45,7 +45,7 @@ paths:
                 properties:
                   message:
                     type: string
-                  user:
+                  customer:
                     type: object
                     properties:
                       user_id:
@@ -59,6 +59,43 @@ paths:
           description: Invalid or missing registration data
         '409':
           description: Email address already exists
+        '500':
+          description: Internal server error
+
+  /api/auth/change-password:
+    post:
+      operationId: changeAdminPassword
+      tags:
+        - Authentication
+      summary: Change the administrator password
+      description: Updates the authenticated administrator password and clears the first-login password-change flag.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - new_password
+              properties:
+                new_password:
+                  type: string
+                  format: password
+                  minLength: 8
+                  example: A-new-password-123
+      responses:
+        '200':
+          description: Password updated successfully
+        '400':
+          description: Password is missing or shorter than 8 characters
+        '401':
+          description: Authentication token missing or invalid
+        '403':
+          description: User is not an administrator
+        '404':
+          description: Administrator account not found
         '500':
           description: Internal server error
 
@@ -262,8 +299,9 @@ paths:
       summary: Update ticket status
       description: >
         Updates the status of a ticket assigned to the authenticated technician.
-        Allowed transitions are assigned to in_progress and in_progress to completed.
-        Status changes are recorded in ticket_status_history.
+        The API accepts assigned, in_progress, waiting_for_parts, and completed.
+        Status changes are recorded in ticket_status_history. The frontend offers
+        only the next actions appropriate to the current status.
       security:
         - bearerAuth: []
       parameters:
@@ -286,7 +324,9 @@ paths:
                 status:
                   type: string
                   enum:
+                    - assigned
                     - in_progress
+                    - waiting_for_parts
                     - completed
                   example: in_progress
       responses:
@@ -309,7 +349,7 @@ paths:
       tags:
         - Administration
       summary: Create a technician account
-      description: Creates a new technician account. Requires administrator privileges.
+      description: Creates a technician account after the administrator has changed the initial password.
       security:
         - bearerAuth: []
       requestBody:
@@ -321,12 +361,36 @@ paths:
       responses:
         '201':
           description: Technician created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                  - technician
+                properties:
+                  message:
+                    type: string
+                  technician:
+                    type: object
+                    required:
+                      - user_id
+                      - technician_id
+                      - email
+                    properties:
+                      user_id:
+                        type: integer
+                      technician_id:
+                        type: integer
+                      email:
+                        type: string
+                        format: email
         '400':
           description: Invalid or missing technician data
         '401':
           description: Authentication token missing or invalid
         '403':
-          description: User is not an administrator
+          description: User is not an administrator or has not changed the initial password
         '500':
           description: Internal server error
   
@@ -432,6 +496,9 @@ components:
             - technician
             - admin
           example: customer
+        has_to_change_pass:
+          type: boolean
+          description: True when the administrator must replace the initial password before using admin features.
 
     Ticket:
       type: object
@@ -451,8 +518,8 @@ components:
             - pending
             - assigned
             - in_progress
+            - waiting_for_parts
             - completed
-            - cancelled
           example: pending
         date_created:
           type: string
@@ -475,6 +542,7 @@ components:
           enum:
             - assigned
             - in_progress
+            - waiting_for_parts
             - completed
         date_created:
           type: string
@@ -517,6 +585,8 @@ components:
         - password
         - first_name
         - last_name
+        - phone
+        - hire_date
       properties:
         email:
           type: string
@@ -534,11 +604,9 @@ components:
           example: Smith
         phone:
           type: string
-          nullable: true
           example: "040123456"
         hire_date:
           type: string
           format: date
-          nullable: true
           example: "2026-11-30"
 

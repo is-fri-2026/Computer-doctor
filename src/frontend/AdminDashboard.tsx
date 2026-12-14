@@ -16,9 +16,8 @@ type AdminDashboardProps = {
 type TechnicianResponse = {
   technician: {
     user_id: number;
+    technician_id: number;
     email: string;
-    first_name: string;
-    last_name: string;
   };
 };
 
@@ -27,6 +26,8 @@ export default function AdminDashboard({ token, email }: AdminDashboardProps) {
   const [lastName, setLastName] = useState("");
   const [technicianEmail, setTechnicianEmail] = useState("");
   const [temporaryPassword, setTemporaryPassword] = useState("");
+  const [phone, setPhone] = useState("");
+  const [hireDate, setHireDate] = useState("");
   const [addedTechnicians, setAddedTechnicians] = useState<CreatedTechnician[]>([]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -47,6 +48,8 @@ export default function AdminDashboard({ token, email }: AdminDashboardProps) {
           last_name: lastName.trim(),
           email: technicianEmail.trim(),
           password: temporaryPassword,
+          phone: phone.trim(),
+          hire_date: hireDate,
         },
       });
 
@@ -54,23 +57,24 @@ export default function AdminDashboard({ token, email }: AdminDashboardProps) {
       if (
         !technician ||
         !Number.isInteger(technician.user_id) ||
-        typeof technician.email !== "string" ||
-        typeof technician.first_name !== "string" ||
-        typeof technician.last_name !== "string"
+        !Number.isInteger(technician.technician_id) ||
+        typeof technician.email !== "string"
       ) {
         throw new Error("The API returned an unexpected technician response.");
       }
 
       setAddedTechnicians((current) => [{
-        id: technician.user_id,
+        id: technician.technician_id,
         email: technician.email,
-        name: `${technician.first_name} ${technician.last_name}`,
+        name: `${firstName.trim()} ${lastName.trim()}`,
       }, ...current]);
       setFirstName("");
       setLastName("");
       setTechnicianEmail("");
       setTemporaryPassword("");
-      setNotice(`${technician.first_name} ${technician.last_name} can now sign in as a technician.`);
+      setPhone("");
+      setHireDate("");
+      setNotice(`${firstName.trim()} ${lastName.trim()} can now sign in as a technician.`);
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "The technician account could not be created.");
     } finally {
@@ -126,6 +130,14 @@ export default function AdminDashboard({ token, email }: AdminDashboardProps) {
             <label>
               Temporary password
               <input required type="password" minLength={8} autoComplete="new-password" value={temporaryPassword} onChange={(event) => setTemporaryPassword(event.target.value)} placeholder="At least 8 characters" />
+            </label>
+            <label>
+              Phone
+              <input required type="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="Technician phone number" />
+            </label>
+            <label>
+              Hire date
+              <input required type="date" value={hireDate} onChange={(event) => setHireDate(event.target.value)} />
             </label>
             <p className="admin-form-hint">Share the temporary password with the technician securely. They can sign in using the Technician option.</p>
             {error && <p className="form-error" role="alert">{error}</p>}
